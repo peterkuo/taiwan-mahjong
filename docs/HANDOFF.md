@@ -37,16 +37,11 @@ node tools/test-e2e-edge.mjs
 ```
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 狀態：待於下方確認建庫結果（若遇 GitHub 建庫速率限制，保留本地 `main` commit，待冷卻結束後執行下方一鍵補推指令）。
-- 目標儲存庫：`peterkuo/taiwan-mahjong`
-- 目標分支：`main`（Pages 來源：`main` 根目錄 `/`）
-- 目標正式網址：`https://peterkuo.github.io/taiwan-mahjong/`
-- **一鍵補推與啟用 Pages 指令**（待 `gh-throttle.mjs` 冷卻結束後執行）：
-```powershell
-Set-Location C:\projects\webApp\taiwan-mahjong
-gh repo create peterkuo/taiwan-mahjong --public --source=. --remote=origin --push
-gh api -X POST repos/peterkuo/taiwan-mahjong/pages -f source[branch]=main -f source[path]=/
-```
+- 狀態：**已建立並推送 GitHub，已啟用 GitHub Pages**（`2026-12-25`）。
+- 儲存庫：`https://github.com/peterkuo/taiwan-mahjong`（`public`）
+- 分支：`main`（Pages 來源：`main` 根目錄 `/`、`https_enforced: true`）
+- 正式網址：`https://peterkuo.github.io/taiwan-mahjong/`
+- 首次提交：`25259a5`（`feat: initial Taiwan 16-Tile Mahjong master template (v001)`）
 
 ## 已測項目與結果、實機待測項目
 - 已測並全數通過：`stability-lint`（0 error / 0 warn）、`verify.mjs`（16/16）、6 道品質驗收全數 PASS（詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)）。
