@@ -271,7 +271,14 @@ const messages = {
     "pz7Title": "Defense 7: Genbutsu vs Ready",
     "pz7Desc": "West declared Ready. Play the 100% safe East wind.",
     "pz8Title": "Defense 8: Dead Honor tile",
-    "pz8Desc": "Three White Dragons are visible; discard the safe 4th copy."
+    "pz8Desc": "Three White Dragons are visible; discard the safe 4th copy.",
+    "paceLabel": "Table pace",
+    "paceNormal": "Normal (~1s)",
+    "paceSlow": "Slow (~1.5s)",
+    "paceFast": "Fast",
+    "actAnkan": "Concealed Kong",
+    "actKakan": "Added Kong",
+    "actFlower": "Flower"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -543,7 +550,14 @@ const messages = {
     "pz7Title": "防守 7：現物安全避槍",
     "pz7Desc": "西家已報聽，打出百分百安全的現物東風。",
     "pz8Title": "防守 8：絕張字牌安全牌",
-    "pz8Desc": "場上已現三張白板，打出第四張最穩妥。"
+    "pz8Desc": "場上已現三張白板，打出第四張最穩妥。",
+    "paceLabel": "Table pace",
+    "paceNormal": "Normal (~1s)",
+    "paceSlow": "Slow (~1.5s)",
+    "paceFast": "Fast",
+    "actAnkan": "Concealed Kong",
+    "actKakan": "Added Kong",
+    "actFlower": "Flower"
   }
 };
 
