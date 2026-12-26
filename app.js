@@ -88,6 +88,8 @@
   let p2pConnectedPeers = 0;
   const p2pPeers = new Map(); // host-only: peerId -> { seat, role }
   let currentRoundProof = null;
+  let lastCommittedScoreKey = null;
+  let actionPending = false;
 
   const $ = id => document.getElementById(id);
 
@@ -258,13 +260,27 @@
     if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
   }
 
-  function startNewHand(opts) {
+  function cleanup(closeNet) {
     clearAiTimer();
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    pendingUndoResolver = null;
+    actionPending = false;
+    if (closeNet && activeTransport) {
+      activeTransport.close();
+      activeTransport = null;
+      p2pPeers.clear();
+      p2pConnectedPeers = 0;
+    }
+  }
+
+  function startNewHand(opts) {
+    cleanup(false);
     const o = opts || {};
     selectedTileUid = null;
     hintedTileUid = null;
     miguiArmed = false;
     currentRoundProof = null;
+    lastCommittedScoreKey = null;
 
     const rules = C.normalizeRules(o.rules || prefs.rules);
     prefs.rules = rules;
@@ -545,7 +561,8 @@
   }
 
   function performHumanDiscard(uid) {
-    if (!state || state.phase !== 'playing' || state.turnPhase !== 'discard' || state.currentTurn !== viewingSeat) return;
+    if (actionPending || !state || state.phase !== 'playing' || state.turnPhase !== 'discard' || state.currentTurn !== viewingSeat || !isLocalControlSeat(viewingSeat)) return;
+    actionPending = true;
     const declareMigui = miguiArmed;
     miguiArmed = false;
 
@@ -557,15 +574,19 @@
     }
 
     try {
-      C.applyDiscard(state, viewingSeat, uid, { declareMigui });
+      const reqId = `ui_${state.handNumber}_${state.seq || 0}_${uid}`;
+      const actionSeq = state.seq;
+      C.applyDiscard(state, viewingSeat, uid, { declareMigui, reqId });
       selectedTileUid = null;
       hintedTileUid = null;
       afterStateChange();
       if (playMode === 'p2p' && activeTransport) {
-        activeTransport.broadcast({ type: 'action_discard', seat: viewingSeat, uid, declareMigui });
+        activeTransport.broadcast({ type: 'action_discard', seat: viewingSeat, uid, declareMigui, reqId, actionSeq });
       }
     } catch (err) {
       showToast(err.message);
+    } finally {
+      actionPending = false;
     }
   }
 
@@ -648,12 +669,21 @@
   }
 
   function submitHumanClaim(action) {
-    if (!state || state.turnPhase !== 'claim') return;
-    C.submitClaimDeclaration(state, viewingSeat, action);
-    if (playMode === 'p2p' && activeTransport) {
-      activeTransport.broadcast({ type: 'action_claim', seat: viewingSeat, action });
+    if (actionPending || !state || state.phase !== 'playing' || state.turnPhase !== 'claim' || !isLocalControlSeat(viewingSeat)) return;
+    actionPending = true;
+    try {
+      const reqId = `cl_${state.handNumber}_${state.seq || 0}_${viewingSeat}_${action?.type || 'pass'}`;
+      const actionSeq = state.seq;
+      C.submitClaimDeclaration(state, viewingSeat, action, { reqId });
+      if (playMode === 'p2p' && activeTransport) {
+        activeTransport.broadcast({ type: 'action_claim', seat: viewingSeat, action, reqId, actionSeq });
+      }
+      afterStateChange();
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      actionPending = false;
     }
-    afterStateChange();
   }
 
   function renderSidePanels() {
@@ -721,7 +751,7 @@
         if (ev.type === 'discard' || ev.type === 'migui') return '<li>' + who + shortTileLabel(T.tileType(ev.uid)) + (ev.type === 'migui' ? ' [' + t('migui') + ']' : '') + '</li>';
         if (ev.type === 'chi') return '<li>' + who + t('chi') + ' ' + shortTileLabel(ev.tileType) + '</li>';
         if (ev.type === 'pong') return '<li>' + who + t('pong') + ' ' + shortTileLabel(ev.tileType) + '</li>';
-        if (ev.type === 'kong' || ev.type === 'ankan' || ev.type === 'kakan') return '<li>' + who + t('kong') + ' ' + shortTileLabel(ev.tileType) + '</li>';
+        if (ev.type === 'kong' || ev.type === 'ankan' || ev.type === 'kakan') return '<li>' + who + t('kong') + (ev.tileType != null ? ' ' + shortTileLabel(ev.tileType) : '') + '</li>';
         if (ev.type === 'zimo') return '<li>' + who + t('zimo') + ' ' + t('taiTotal', { n: ev.tai }) + '</li>';
         if (ev.type === 'ron') return '<li>' + who + t('hu') + ' ' + t('taiTotal', { n: ev.tai }) + '</li>';
         if (ev.type === 'draw_game') return '<li>' + t('drawGame') + '</li>';
@@ -859,11 +889,14 @@
   }
 
   function afterStateChange() {
-    if (state.phase === 'ended' && state.result && !state._scoreCommitted) {
-      state._scoreCommitted = true;
-      const bucket = playMode === 'solo' ? prefs.scoresSolo : prefs.scoresMulti;
-      for (let s = 0; s < 4; s++) bucket[s] += state.result.deltas[s];
-      savePrefs();
+    if (state.phase === 'ended' && state.result) {
+      const scoreKey = `${state.seed}:${state.handNumber}:${state.roundWind}:${state.dealerSeat}:${state.streak}`;
+      if (lastCommittedScoreKey !== scoreKey) {
+        lastCommittedScoreKey = scoreKey;
+        const bucket = playMode === 'solo' ? prefs.scoresSolo : prefs.scoresMulti;
+        for (let s = 0; s < 4; s++) bucket[s] += state.result.deltas[s];
+        savePrefs();
+      }
     }
 
     // Pass-and-Play curtain check when human turn switches
@@ -894,16 +927,25 @@
     clearAiTimer();
     if (!state || state.phase !== 'playing') return;
 
+    const expectedSeq = state.seq;
+    const expectedPhase = state.turnPhase;
+    const expectedTurn = state.currentTurn;
+    const expectedEpoch = Array.isArray(state.controllerEpoch) ? state.controllerEpoch.slice() : [0, 0, 0, 0];
+
     // 1. Handle AI pending claims automatically
     if (state.turnPhase === 'claim') {
       const aiWaiters = Object.keys(state.pendingClaims).map(Number)
         .filter(s => !state.claimDeclarations[s] && !isHumanSeat(s));
       if (aiWaiters.length > 0 && (playMode !== 'p2p' || activeTransport?.isHost)) {
         aiTimer = setTimeout(() => {
+          if (!state || state.phase !== 'playing' || state.turnPhase !== 'claim' || state.seq !== expectedSeq) return;
           for (const s of aiWaiters) {
+            if (state.phase !== 'playing' || state.turnPhase !== 'claim') break;
+            if (isHumanSeat(s) || !state.pendingClaims[s] || state.claimDeclarations[s]) continue;
+            if ((state.controllerEpoch?.[s] || 0) !== expectedEpoch[s]) continue;
             const pub = AI.makePublicView(state, s);
             const chosen = AI.chooseClaim(pub, state.pendingClaims[s], seatLevels[s]);
-            C.submitClaimDeclaration(state, s, chosen, { skipUndo: true });
+            C.submitClaimDeclaration(state, s, chosen, { skipUndo: true, controllerEpoch: expectedEpoch[s] });
           }
           afterStateChange();
         }, 260);
@@ -915,19 +957,21 @@
     if (state.turnPhase === 'discard' && !isHumanSeat(state.currentTurn)) {
       if (playMode === 'p2p' && activeTransport && !activeTransport.isHost) return;
       aiTimer = setTimeout(() => {
+        if (!state || state.phase !== 'playing' || state.turnPhase !== expectedPhase || state.currentTurn !== expectedTurn || state.seq !== expectedSeq) return;
         const s = state.currentTurn;
+        if (isHumanSeat(s) || (state.controllerEpoch?.[s] || 0) !== expectedEpoch[s]) return;
         const pub = AI.makePublicView(state, s);
         const selfActs = C.getSelfActions(state, s);
         const choice = AI.chooseSelfAction(pub, selfActs, seatLevels[s]);
         if (choice && choice.type === 'zimo') {
-          C.applySelfAction(state, s, { type: 'zimo' }, { skipUndo: true });
+          C.applySelfAction(state, s, { type: 'zimo' }, { skipUndo: true, controllerEpoch: expectedEpoch[s] });
         } else if (choice && (choice.type === 'ankan' || choice.type === 'kakan')) {
-          C.applySelfAction(state, s, choice, { skipUndo: true });
+          C.applySelfAction(state, s, choice, { skipUndo: true, controllerEpoch: expectedEpoch[s] });
         } else if (choice && choice.type === 'migui_discard') {
-          C.applyDiscard(state, s, choice.uid, { declareMigui: true, skipUndo: true });
+          C.applyDiscard(state, s, choice.uid, { declareMigui: true, skipUndo: true, controllerEpoch: expectedEpoch[s] });
         } else {
           const uid = AI.pickDiscard(pub, seatLevels[s]);
-          C.applyDiscard(state, s, uid, { skipUndo: true });
+          C.applyDiscard(state, s, uid, { skipUndo: true, controllerEpoch: expectedEpoch[s] });
         }
         afterStateChange();
       }, 280);
@@ -1056,7 +1100,7 @@
   }
 
   function loadPuzzle(puzzleId) {
-    clearAiTimer();
+    cleanup(false);
     playMode = 'solo';
     seatTypes = ['human', 'ai', 'ai', 'ai'];
     state = C.createPuzzleState(puzzleId, prefs.rules);
@@ -1064,6 +1108,7 @@
     selectedTileUid = null;
     hintedTileUid = null;
     miguiArmed = false;
+    lastCommittedScoreKey = null;
     renderModeBadge();
     renderAll();
   }
@@ -1169,7 +1214,11 @@
               if (!occupied.has(s)) { assignedSeat = s; break; }
             }
             if (assignedSeat < 1) assignedRole = 'spectator';
-            else seatTypes[assignedSeat] = 'human';
+            else {
+              seatTypes[assignedSeat] = 'human';
+              C.bumpControllerEpoch(state, assignedSeat);
+              clearAiTimer();
+            }
           }
           p2pPeers.set(peerId, { seat: assignedSeat, role: assignedRole });
           syncAllP2PPeers();
@@ -1186,6 +1235,8 @@
           p2pPeers.delete(peerId);
           if (info && info.role === 'player' && info.seat >= 1) {
             seatTypes[info.seat] = 'ai';
+            if (state) C.bumpControllerEpoch(state, info.seat);
+            clearAiTimer();
             syncAllP2PPeers();
             renderAll();
             scheduleAiIfNeeded();
@@ -1208,15 +1259,41 @@
   function makeSanitizedSnapshotForSeat(st, targetSeat) {
     const copy = C.cloneState(st);
     copy.wall = []; // NEVER leak wall order to remote peers or spectators!
+    copy.seed = 0; // NEVER leak PRNG seed!
+    copy.processedReqIds = [];
     copy.undoStack = [];
     copy.redoStack = [];
     if (copy.phase !== 'ended') {
+      if (copy.currentTurn !== targetSeat) copy.lastDrawnUid = null;
       copy.players.forEach((p, idx) => {
         if (idx !== targetSeat) {
           p.hand = p.hand.map(() => -1);
-          p.lastDrawnUid = null;
+          p.melds = p.melds.map(m => m.kind === 'ankan'
+            ? Object.assign({}, m, { tile: -1, uids: m.uids.map(() => -1) })
+            : m);
         }
       });
+      if (Array.isArray(copy.log)) {
+        copy.log = copy.log.map(ev => {
+          if (ev.type === 'draw' && ev.seat !== targetSeat) {
+            const safe = Object.assign({}, ev);
+            delete safe.uid;
+            return safe;
+          }
+          if (ev.type === 'ankan' && ev.seat !== targetSeat) {
+            return Object.assign({}, ev, { tileType: null });
+          }
+          return ev;
+        });
+      }
+      if (copy.pendingClaims && typeof copy.pendingClaims === 'object') {
+        const ownClaims = targetSeat >= 0 && copy.pendingClaims[targetSeat] ? { [targetSeat]: copy.pendingClaims[targetSeat] } : {};
+        copy.pendingClaims = ownClaims;
+      }
+      if (copy.claimDeclarations && typeof copy.claimDeclarations === 'object') {
+        const ownDecl = targetSeat >= 0 && copy.claimDeclarations[targetSeat] ? { [targetSeat]: copy.claimDeclarations[targetSeat] } : {};
+        copy.claimDeclarations = ownDecl;
+      }
     }
     return copy;
   }
@@ -1228,6 +1305,10 @@
   function handleP2PMessage(msg, fromPeer) {
     if (!msg || !msg.type) return;
     if (msg.type === 'sync_state' && msg.state) {
+      if (state && msg.state.handNumber === state.handNumber && msg.state.roundWind === state.roundWind &&
+          typeof msg.state.seq === 'number' && typeof state.seq === 'number' && msg.state.seq < state.seq) {
+        return; // Drop out-of-order stale snapshot
+      }
       state = msg.state;
       if (Array.isArray(msg.seatTypes) && msg.seatTypes.length === 4) seatTypes = msg.seatTypes.slice();
       if (msg.role === 'spectator' || msg.assignedSeat === -1) {
@@ -1248,7 +1329,12 @@
         if (!info || info.role !== 'player' || info.seat !== msg.seat) return;
       }
       try {
-        C.applyDiscard(state, msg.seat, msg.uid, { declareMigui: Boolean(msg.declareMigui), skipUndo: true });
+        C.applyDiscard(state, msg.seat, msg.uid, {
+          declareMigui: Boolean(msg.declareMigui),
+          skipUndo: true,
+          reqId: msg.reqId || msg.msgId,
+          seq: msg.actionSeq
+        });
         afterStateChange();
       } catch { /* ignore invalid remote action */ }
       return;
@@ -1259,7 +1345,11 @@
         if (!info || info.role !== 'player' || info.seat !== msg.seat) return;
       }
       try {
-        C.submitClaimDeclaration(state, msg.seat, msg.action, { skipUndo: true });
+        C.submitClaimDeclaration(state, msg.seat, msg.action, {
+          skipUndo: true,
+          reqId: msg.reqId || msg.msgId,
+          seq: msg.actionSeq
+        });
         afterStateChange();
       } catch { /* ignore */ }
     }
@@ -1294,16 +1384,32 @@
       performHumanDiscard(selectedTileUid);
     });
     $('zimoBtn').addEventListener('click', () => {
-      C.applySelfAction(state, viewingSeat, { type: 'zimo' });
-      afterStateChange();
+      if (actionPending || !state || state.phase !== 'playing' || state.turnPhase !== 'discard' || state.currentTurn !== viewingSeat || !isLocalControlSeat(viewingSeat)) return;
+      actionPending = true;
+      try {
+        C.applySelfAction(state, viewingSeat, { type: 'zimo' }, { reqId: `zimo_${state.handNumber}_${state.seq || 0}` });
+        afterStateChange();
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        actionPending = false;
+      }
     });
     $('kongSelfBtn').addEventListener('click', () => {
+      if (actionPending || !state || state.phase !== 'playing' || state.turnPhase !== 'discard' || state.currentTurn !== viewingSeat || !isLocalControlSeat(viewingSeat)) return;
       const acts = C.getSelfActions(state, viewingSeat);
       const kong = acts.find(a => a.type === 'ankan' || a.type === 'kakan');
       if (kong) {
-        C.applySelfAction(state, viewingSeat, kong);
-        selectedTileUid = null;
-        afterStateChange();
+        actionPending = true;
+        try {
+          C.applySelfAction(state, viewingSeat, kong, { reqId: `kong_${state.handNumber}_${state.seq || 0}_${kong.tileType}` });
+          selectedTileUid = null;
+          afterStateChange();
+        } catch (err) {
+          showToast(err.message);
+        } finally {
+          actionPending = false;
+        }
       }
     });
     $('miguiBtn').addEventListener('click', () => {
@@ -1420,18 +1526,32 @@
     });
     $('leaveToAiBtn').addEventListener('click', () => {
       if (activeTransport) activeTransport.leaveVoluntarily();
+      cleanup(false);
       activeTransport = null;
+      p2pPeers.clear();
+      p2pConnectedPeers = 0;
+      p2pRoomCode = null;
+      p2pRole = 'player';
+      p2pSeat = 0;
+      viewingSeat = 0;
+      seatTypes = ['human', 'ai', 'ai', 'ai'];
       playMode = 'solo';
       renderModeBadge();
+      renderAll();
       scheduleAiIfNeeded();
     });
     $('disconnectBtn').addEventListener('click', () => {
-      if (activeTransport) activeTransport.close();
-      activeTransport = null;
+      cleanup(true);
+      p2pRoomCode = null;
+      p2pRole = 'player';
+      p2pSeat = 0;
+      viewingSeat = 0;
+      seatTypes = ['human', 'ai', 'ai', 'ai'];
       playMode = 'solo';
       $('p2pRoomInfo').hidden = true;
       $('p2pLeaveRow').hidden = true;
       renderModeBadge();
+      renderAll();
     });
 
     $('resetScoreBtn').addEventListener('click', () => {
@@ -1467,11 +1587,13 @@
     $('ioImportBtn').addEventListener('click', () => {
       try {
         const loaded = C.importRecordText($('ioTextarea').value);
-        clearAiTimer();
+        cleanup(false);
         state = loaded;
         selectedTileUid = null;
+        lastCommittedScoreKey = null;
         $('ioStatus').textContent = t('ioLoaded');
         renderAll();
+        scheduleAiIfNeeded();
         $('ioDialog').close();
       } catch (err) {
         $('ioStatus').textContent = t('ioError') + ' ' + err.message;
@@ -1572,6 +1694,7 @@
 
   window.addEventListener('error', e => handleFatal(e.error || e.message));
   window.addEventListener('unhandledrejection', e => handleFatal(e.reason));
+  window.addEventListener('beforeunload', () => cleanup(true));
 
   window.twmjCanReload = () => !state || state.phase === 'ended' || state.turnCount === 0;
 

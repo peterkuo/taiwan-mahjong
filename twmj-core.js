@@ -818,6 +818,9 @@
       result: null,
       cryptoProof: o.cryptoProof || null,
       puzzleId: null,
+      seq: 0,
+      controllerEpoch: [0, 0, 0, 0],
+      processedReqIds: [],
       undoStack: [],
       redoStack: []
     };
@@ -1002,8 +1005,40 @@
     return state;
   }
 
+  function bumpControllerEpoch(state, seat) {
+    if (!Array.isArray(state.controllerEpoch) || state.controllerEpoch.length !== 4) {
+      state.controllerEpoch = [0, 0, 0, 0];
+    }
+    if (seat >= 0 && seat < 4) state.controllerEpoch[seat] = (state.controllerEpoch[seat] || 0) + 1;
+    return state.controllerEpoch[seat];
+  }
+
+  function checkEnvelopeGuard(state, seat, opts) {
+    if (!opts) return null;
+    if (opts.reqId && Array.isArray(state.processedReqIds) && state.processedReqIds.includes(opts.reqId)) {
+      return 'dup';
+    }
+    if (typeof opts.seq === 'number' && typeof state.seq === 'number' && opts.seq < state.seq) {
+      return 'stale';
+    }
+    if (opts.controllerEpoch != null && seat >= 0 && seat < 4 && Array.isArray(state.controllerEpoch)) {
+      if (opts.controllerEpoch < (state.controllerEpoch[seat] || 0)) return 'stale_epoch';
+    }
+    return null;
+  }
+
+  function commitEnvelope(state, opts) {
+    state.seq = (typeof state.seq === 'number' ? state.seq : 0) + 1;
+    if (opts && opts.reqId) {
+      if (!Array.isArray(state.processedReqIds)) state.processedReqIds = [];
+      state.processedReqIds.push(opts.reqId);
+      if (state.processedReqIds.length > 64) state.processedReqIds.shift();
+    }
+  }
+
   function applyDiscard(state, seat, uid, opts) {
     const o = opts || {};
+    if (checkEnvelopeGuard(state, seat, o)) return state;
     if (state.phase !== 'playing' || state.turnPhase !== 'discard' || state.currentTurn !== seat) {
       throw new Error('Not seat ' + seat + ' discard turn');
     }
@@ -1053,11 +1088,13 @@
       state.dealerFirstDiscardDone = true;
       drawNextTileForSeat(state, (seat + 1) % 4);
     }
+    commitEnvelope(state, o);
     return state;
   }
 
   function applySelfAction(state, seat, action, opts) {
     const o = opts || {};
+    if (checkEnvelopeGuard(state, seat, o)) return state;
     if (state.phase !== 'playing' || state.turnPhase !== 'discard' || state.currentTurn !== seat) {
       throw new Error('Invalid self action timing');
     }
@@ -1069,12 +1106,25 @@
       const winUid = state.lastDrawnUid != null && p.hand.includes(state.lastDrawnUid)
         ? state.lastDrawnUid
         : p.hand[p.hand.length - 1];
-      return finalizeWin(state, [{ seat, winUid }], null, true);
+      finalizeWin(state, [{ seat, winUid }], null, true);
+      commitEnvelope(state, o);
+      return state;
     }
 
     if (action.type === 'ankan') {
       const uids = p.hand.filter(u => T.tileType(u) === action.tileType);
       if (uids.length !== 4) throw new Error('Illegal ankan');
+      if (p.migui) {
+        if (state.lastDrawnUid == null || T.tileType(state.lastDrawnUid) !== action.tileType) {
+          throw new Error('Illegal ankan during migui');
+        }
+        const beforeC = countsFromUids(p.hand);
+        beforeC[action.tileType] -= 1;
+        const waitsBefore = getWaitsForCounts(beforeC, p.melds.length, state.rules);
+        beforeC[action.tileType] = 0;
+        const waitsAfter = getWaitsForCounts(beforeC, p.melds.length + 1, state.rules);
+        if (waitsBefore.join(',') !== waitsAfter.join(',')) throw new Error('Ankan alters migui waits');
+      }
       if (!o.skipUndo) pushUndo(state);
       p.hand = p.hand.filter(u => T.tileType(u) !== action.tileType);
       p.melds.push({ kind: 'ankan', tile: action.tileType, uids: uids.slice(0, 4), fromSeat: seat });
@@ -1082,16 +1132,18 @@
       state.dealerFirstDiscardDone = true;
       state.log.push({ type: 'ankan', seat, tileType: action.tileType });
       const rep = drawFromDeadWallWithFlowers(state, seat);
-      if (rep === null) return finishExhaustiveDraw(state);
+      if (rep === null) { finishExhaustiveDraw(state); commitEnvelope(state, o); return state; }
       p.hand.push(rep);
       p.hand = T.sortTiles(p.hand);
       state.lastDrawnUid = rep;
       state.justDrewFromKong = true;
       state.isLastWallTile = Math.max(0, state.wallEnd - state.wallStart) <= state.rules.ironWall;
+      commitEnvelope(state, o);
       return state;
     }
 
     if (action.type === 'kakan') {
+      if (p.migui) throw new Error('Illegal kakan during migui');
       const meld = p.melds.find(m => m.kind === 'pong' && m.tile === action.tileType);
       const extraUid = p.hand.find(u => T.tileType(u) === action.tileType);
       if (!meld || extraUid === undefined) throw new Error('Illegal kakan');
@@ -1110,18 +1162,20 @@
         state.lastDiscard = { seat, uid: extraUid, isKakan: true };
         state.pendingClaims = pending;
         state.claimDeclarations = {};
+        commitEnvelope(state, o);
         return state;
       }
       meld.kind = 'kong';
       meld.uids.push(extraUid);
       state.dealerFirstDiscardDone = true;
       const rep = drawFromDeadWallWithFlowers(state, seat);
-      if (rep === null) return finishExhaustiveDraw(state);
+      if (rep === null) { finishExhaustiveDraw(state); commitEnvelope(state, o); return state; }
       p.hand.push(rep);
       p.hand = T.sortTiles(p.hand);
       state.lastDrawnUid = rep;
       state.justDrewFromKong = true;
       state.isLastWallTile = Math.max(0, state.wallEnd - state.wallStart) <= state.rules.ironWall;
+      commitEnvelope(state, o);
       return state;
     }
 
@@ -1130,12 +1184,14 @@
 
   function submitClaimDeclaration(state, seat, action, opts) {
     const o = opts || {};
+    if (checkEnvelopeGuard(state, seat, o)) return state;
     if (state.phase !== 'playing' || state.turnPhase !== 'claim') {
       throw new Error('Not in claim phase');
     }
     if (!state.pendingClaims[seat]) {
       throw new Error('Seat ' + seat + ' has no pending claim');
     }
+    if (state.claimDeclarations[seat]) return state; // Idempotent guard against double submit
     if (!o.skipUndo && Object.keys(state.claimDeclarations).length === 0) pushUndo(state);
 
     // Record missed-win (過水) if player had legal hu and did not claim hu
@@ -1147,7 +1203,10 @@
 
     // Wait until ALL seats with pending claims have responded
     const waitingSeats = Object.keys(state.pendingClaims).map(Number);
-    if (!waitingSeats.every(s => Boolean(state.claimDeclarations[s]))) return state;
+    if (!waitingSeats.every(s => Boolean(state.claimDeclarations[s]))) {
+      commitEnvelope(state, o);
+      return state;
+    }
 
     const decls = waitingSeats.map(s => ({ seat: s, action: state.claimDeclarations[s] }));
     const { seat: discarderSeat, uid: discardUid, isKakan } = state.lastDiscard;
@@ -1158,12 +1217,14 @@
         const dList = state.players[discarderSeat].discards;
         if (dList.length) dList[dList.length - 1].claimed = true;
       }
-      return finalizeWin(
+      finalizeWin(
         state,
         verdict.winners.map(w => ({ seat: w.seat, winUid: discardUid, isQiangGang: isKakan })),
         discarderSeat,
         false
       );
+      commitEnvelope(state, o);
+      return state;
     }
 
     if (isKakan) {
@@ -1179,18 +1240,21 @@
       state.pendingClaims = {};
       state.claimDeclarations = {};
       const rep = drawFromDeadWallWithFlowers(state, discarderSeat);
-      if (rep === null) return finishExhaustiveDraw(state);
+      if (rep === null) { finishExhaustiveDraw(state); commitEnvelope(state, o); return state; }
       p.hand.push(rep);
       p.hand = T.sortTiles(p.hand);
       state.lastDrawnUid = rep;
       state.justDrewFromKong = true;
       state.isLastWallTile = Math.max(0, state.wallEnd - state.wallStart) <= state.rules.ironWall;
+      commitEnvelope(state, o);
       return state;
     }
 
     if (verdict.type === 'pass') {
       state.dealerFirstDiscardDone = true;
-      return drawNextTileForSeat(state, (discarderSeat + 1) % 4);
+      drawNextTileForSeat(state, (discarderSeat + 1) % 4);
+      commitEnvelope(state, o);
+      return state;
     }
 
     // Apply winning Kong / Pong / Chi
@@ -1214,12 +1278,13 @@
       state.pendingClaims = {};
       state.claimDeclarations = {};
       const rep = drawFromDeadWallWithFlowers(state, winner.seat);
-      if (rep === null) return finishExhaustiveDraw(state);
+      if (rep === null) { finishExhaustiveDraw(state); commitEnvelope(state, o); return state; }
       wp.hand.push(rep);
       wp.hand = T.sortTiles(wp.hand);
       state.lastDrawnUid = rep;
       state.justDrewFromKong = true;
       state.isLastWallTile = Math.max(0, state.wallEnd - state.wallStart) <= state.rules.ironWall;
+      commitEnvelope(state, o);
       return state;
     }
 
@@ -1243,6 +1308,7 @@
     state.lastDrawnUid = null;
     state.pendingClaims = {};
     state.claimDeclarations = {};
+    commitEnvelope(state, o);
     return state;
   }
 
@@ -1275,7 +1341,12 @@
       anyMeldMade: state.anyMeldMade,
       dealerFirstDiscardDone: state.dealerFirstDiscardDone,
       log: state.log,
-      result: state.result
+      result: state.result,
+      cryptoProof: state.cryptoProof || null,
+      puzzleId: state.puzzleId || null,
+      seq: typeof state.seq === 'number' ? state.seq : 0,
+      controllerEpoch: Array.isArray(state.controllerEpoch) ? state.controllerEpoch.slice() : [0, 0, 0, 0],
+      processedReqIds: Array.isArray(state.processedReqIds) ? state.processedReqIds.slice() : []
     };
     const header = [
       'TAIWAN-MAHJONG-RECORD v1',
@@ -1305,8 +1376,13 @@
     data.rules = normalizeRules(data.rules);
     data.undoStack = [];
     data.redoStack = [];
-    data.cryptoProof = null;
-    data.puzzleId = null;
+    data.cryptoProof = data.cryptoProof || null;
+    data.puzzleId = data.puzzleId || null;
+    data.seq = typeof data.seq === 'number' ? data.seq : 0;
+    data.controllerEpoch = Array.isArray(data.controllerEpoch) && data.controllerEpoch.length === 4
+      ? data.controllerEpoch.slice()
+      : [0, 0, 0, 0];
+    data.processedReqIds = Array.isArray(data.processedReqIds) ? data.processedReqIds.slice() : [];
     return data;
   }
 
@@ -1478,6 +1554,9 @@
       result: null,
       cryptoProof: null,
       puzzleId: pz.id,
+      seq: 0,
+      controllerEpoch: [0, 0, 0, 0],
+      processedReqIds: [],
       undoStack: [],
       redoStack: []
     };
@@ -1511,6 +1590,7 @@
     createPuzzleState,
     undoState,
     redoState,
+    bumpControllerEpoch,
     applyDiscard,
     applySelfAction,
     submitClaimDeclaration,

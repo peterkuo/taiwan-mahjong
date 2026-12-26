@@ -45,6 +45,10 @@ node tools/test-e2e-edge.mjs
 
 ## 已測項目與結果、實機待測項目
 - 已測並全數通過：`stability-lint`（0 error / 0 warn）、`verify.mjs`（16/16）、6 道品質驗收全數 PASS（詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)）。
+- 2026-12-26 七點式靜態邏輯／狀態機審查＋千局無頭壓測（`tools/state-test.mjs`）：
+  - 最小局部修復 9 處（`twmj-core.js`、`app.js`、`p2p-net.js`）：核心 `seq`／`controllerEpoch`／`processedReqIds` 冪等與亂序防護、`submitClaimDeclaration` 重複宣告鎖、`applySelfAction` 咪幾暗槓／加槓防禦、`exportRecordText`/`importRecordText` 往返欄位對稱、`makeSanitizedSnapshotForSeat` 五項側通道遮蔽（`seed`、根層 `lastDrawnUid`、他家暗槓、摸牌／暗槓 `log`、他家 `pendingClaims`/`claimDeclarations`）、`scheduleAiIfNeeded` 二次狀態／epoch 檢查與 `claim` 迴圈提前 `break`、移除 `state._scoreCommitted` 改用模組層 `lastCommittedScoreKey`、集中式 `cleanup()` 與退出 P2P 重置 `seatTypes`/`p2pPeers`、真人動作 `actionPending` 連點鎖與例外保護、`ioImportBtn` 匯入後補排程 AI、`p2p-net.js` `close()` 清除 `seenMsgIds`/`lastSeqByPeer`。
+  - 驗證結果：`node tools/state-test.mjs` → `PASS: [taiwan-mahjong] 1000 games, 0 errors`（Node v24 `--expose-gc` 實測 Heap `11.4 -> 12.2MB`，淨增 `+0.8MB`，400→1000 局 `0.0MB`）；`offline.mjs` 重建；`verify.mjs`（16/16）、`stability-lint`（0 error / 0 warn）、`test-properties.mjs`（60 局）、`test-differential.mjs`（1225 checks）、`test-crypto-p2p.mjs`、`test-mutation.mjs`（12/12 KILLED）、`test-e2e-edge.mjs`（4 分頁 P2P + 離線檔 `errors=0`）全數 PASS。
+  - `[KNOWN_BUGS_CANDIDATE] [資訊隔離側通道與批次 AI 搶牌崩潰] 逐席過濾快照易漏刪根層 lastDrawnUid、事件 log（摸牌/暗槓）與他家 pendingClaims/claimDeclarations，且多 AI 搶牌迴圈若前家胡牌轉 ended 未 break 會拋例外 -> sanitizeStateForPlayer 必同步遮蔽根層暫存、暗槓/摸牌 log 與他家待搶牌欄位，AI 搶牌迴圈每步須檢查 phase/turnPhase 並帶 controllerEpoch，退出 P2P 必集中 cleanup() 並重置 seatTypes。`
 - 實機待測項目：iPhone Safari / Android Chrome 真機加入主畫面、雙指縮放與長局舒適度、跨網路真實 WebRTC 連線（PeerJS 雲端信令）。
 
 ## 已知限制與下一步

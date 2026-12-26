@@ -329,6 +329,8 @@
       }
       this.conns.clear();
       this.spectatorIds.clear();
+      this.seenMsgIds.clear();
+      this.lastSeqByPeer.clear();
       if (this.bc) { try { this.bc.close(); } catch { /* ignore */ } this.bc = null; }
       if (this.ws) { try { this.ws.close(); } catch { /* ignore */ } this.ws = null; }
     }
