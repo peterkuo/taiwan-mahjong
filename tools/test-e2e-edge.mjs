@@ -207,6 +207,23 @@ try {
     await desk.client.eval(`document.querySelectorAll('dialog[open]').forEach(d=>d.close())`);
   }
 
+  // Review v002 regression checks: New-Game anti-misclick, Mode->Puzzle tab, Puzzle wrong-answer retry lock
+  await desk.client.eval(`document.getElementById('newRoundBtn').click()`);
+  await wait(120);
+  assert.equal(await desk.client.eval(`document.getElementById('confirmNewDialog').open`), true, 'In-progress New Game must open confirmation dialog');
+  await desk.client.eval(`document.getElementById('confirmNewDialog').close()`);
+
+  await desk.client.eval(`document.getElementById('modeBtn').click(); document.querySelector('#modeSegRow [data-mode="puzzle"]').click()`);
+  await wait(120);
+  assert.equal(await desk.client.eval(`!document.getElementById('modePuzzleBox').hidden && document.querySelectorAll('#modePuzzleList [data-pz-id]').length === 8`), true, 'Mode dialog Puzzle tab must show 8 puzzles');
+  await desk.client.eval(`document.getElementById('modeDialog').close()`);
+
+  await desk.client.eval(`window.TwmjApp.loadPuzzle('p1-heqie-ukeire')`);
+  await wait(150);
+  await desk.client.eval(`document.querySelector('#playerHand .tile-btn').click(); document.getElementById('discardBtn').click()`);
+  await wait(150);
+  assert.equal(await desk.client.eval(`window.TwmjApp.getState().handCount`), 17, 'Wrong discard in puzzle mode must keep hand intact for retry');
+
   // ---- 2. Mobile 390x844 full-viewport + 2-row hand + 4 tabs + 0px horizontal overflow ----
   const mob = await openTab(url + '?lang=zh-TW');
   watchErrors(mob.client, 'mobile');
@@ -218,11 +235,15 @@ try {
   const mobHandInfo = await mob.client.eval(`({
     rows: document.querySelectorAll('#playerHand .hand-row').length,
     tiles: document.querySelectorAll('#playerHand .tile-btn').length,
-    overflow: document.documentElement.scrollWidth - window.innerWidth
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    mqHeight: document.querySelector('.mq-btn').getBoundingClientRect().height,
+    actHeight: document.getElementById('discardBtn').getBoundingClientRect().height,
+    tabHeight: document.getElementById('tabTable').getBoundingClientRect().height
   })`);
   assert.equal(mobHandInfo.rows, 2, 'Mobile 17-tile hand must render in 2 rows!');
   assert.equal(mobHandInfo.tiles, 17);
   assert.ok(mobHandInfo.overflow <= 0, `Mobile table overflow: ${mobHandInfo.overflow}px`);
+  assert.ok(mobHandInfo.mqHeight >= 44 && mobHandInfo.actHeight >= 44 && mobHandInfo.tabHeight >= 44, 'Mobile primary controls must meet 44px tap target');
 
   // Check all 4 tabs switch cleanly with 0px overflow
   for (const tabId of ['tabTracker', 'tabRecord', 'tabEval', 'tabTable']) {
@@ -290,6 +311,13 @@ try {
   assert.equal(spSt.ownValidTileCount, 0, 'Spectator must NEVER receive any concealed hand tiles');
   assert.equal(spSt.otherConcealedNonMaskedCount, 0, 'Spectator must NEVER receive other concealed tiles');
   assert.equal(spSt.wallArrayLen, 0, 'Spectator must NEVER receive wall tiles');
+
+  // ---- 5b. Hash #room= auto-join check ----
+  const roomJoinTab = await openTab(url + '?lang=zh-TW#room=AB99');
+  watchErrors(roomJoinTab.client, 'room-hash');
+  await wait(500);
+  assert.equal(await roomJoinTab.client.eval(`window.TwmjApp.getState().room`), 'AB99', 'Hash #room= must auto-join room');
+  roomJoinTab.client.close();
 
   // ---- 6. Standalone offline.html (file://) check ----
   const offUrl = 'file:///' + join(rootDir, 'offline.html').replaceAll('\\', '/');

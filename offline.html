@@ -8,7 +8,7 @@
   <meta name="description" content="Taiwan 16-Tile Mahjong — classic 4-player mahjong with pure SVG tiles, Lv.1–6 AI, exact shanten &amp; defense evaluation, 144-tile Mental Poker SRA P2P, puzzles, and offline HTML.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Taiwan 16-Tile Mahjong">
-  <meta property="og:description" content="Play Taiwan 16-Tile Mahjong free and ad-free: pure SVG tiles, exact shanten/ukeire evaluation, Lv.1–6 AI, pass-and-play, zero-trust SRA P2P, and offline HTML.">
+  <meta property="og:description" content="Play Taiwan 16-Tile Mahjong free and ad-free: pure SVG tiles, exact shanten/ukeire evaluation, Lv.1–6 AI, pass-and-play, SRA-verified P2P, and offline HTML.">
   <title>Taiwan 16-Tile Mahjong</title>
   <meta name="robots" content="noindex">
   <style>
@@ -481,6 +481,20 @@ html[data-felt="linen"] .claim-bar { background: rgba(251, 249, 244, 0.96); }
   background: var(--surface);
   cursor: pointer;
 }
+.review-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: rgba(16, 32, 26, 0.9);
+  border: 1.5px solid #f0c969;
+}
+html[data-felt="linen"] .review-bar {
+  background: rgba(251, 249, 244, 0.96);
+  border-color: #2c4e41;
+}
 
 /* Mobile Quick Bar (hidden on desktop) */
 .mobile-quick-bar { display: none; }
@@ -594,8 +608,9 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   min-width: 0;
 }
 .act-btn.primary { background: #e9f2ec; color: #1f3b2f; border-color: #9bbca9; }
-.table-felt .act-btn.primary { background: #f4f1e8; color: #213c32; border-color: #fff; }
 .table-felt .act-btn { background: rgba(251, 249, 244, 0.92); color: #2c2a26; }
+.table-felt .act-btn.primary { background: #f0c969; color: #1f2a24; border-color: #f8e2a2; font-weight: 800; }
+html[data-felt="linen"] .table-felt .act-btn.primary { background: #2c4e41; color: #fbf9f4; border-color: #1f3930; }
 .act-btn.win-btn { background: #b83227 !important; color: #fff !important; border-color: #ffb2aa !important; }
 .act-btn.subtle { opacity: 0.88; }
 .act-btn:disabled { opacity: 0.42; cursor: not-allowed; }
@@ -907,6 +922,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 .switch-row { display: flex; align-items: center; gap: 7px; font-size: 0.82rem; min-height: 34px; cursor: pointer; }
 .hint-note { margin: 0 0 8px; font-size: 0.78rem; color: var(--muted); }
 .p2p-box { padding: 8px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); margin-top: 8px; }
+.mode-puzzle-box { margin-top: 8px; }
 .p2p-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
 .text-input {
   min-height: 38px;
@@ -996,9 +1012,9 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   .app-title { font-size: 0.92rem; }
   .mode-badge { display: none; }
   .version-tag { font-size: 0.64rem; }
-  .level-select { min-width: 58px; font-size: 0.76rem; height: 34px; }
-  .lang-select { min-width: 7.4rem; max-width: 7.8rem; font-size: 0.76rem; height: 34px; }
-  .icon-btn { width: 34px; height: 34px; min-width: 34px; }
+  .level-select { min-width: 58px; font-size: 0.76rem; height: 38px; }
+  .lang-select { min-width: 7.4rem; max-width: 7.8rem; font-size: 0.76rem; height: 38px; }
+  .icon-btn { width: 38px; height: 38px; min-width: 38px; }
 
   .workspace {
     display: flex;
@@ -1045,17 +1061,18 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
     gap: 4px;
   }
   .mq-btn {
-    min-height: 32px;
-    border-radius: 7px;
+    min-height: 44px;
+    border-radius: 8px;
     border: 1px solid var(--felt-border);
     background: var(--felt-chip);
     color: var(--felt-ink);
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     font-weight: 700;
     cursor: pointer;
   }
   .mq-btn:disabled { opacity: 0.4; }
   .mq-btn[aria-pressed="true"] { border-color: #f0c969; color: #f6e2a5; }
+  .claim-btn { min-height: 44px; }
 
   /* Two-row large readable mobile hand (16-17 tiles, zero horizontal overflow!) */
   .player-hand {
@@ -1075,7 +1092,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   .tile-btn.selected { transform: translateY(-9px); }
 
   .hand-actions { gap: 4px; }
-  .act-btn { min-height: 40px; padding: 0 9px; font-size: 0.78rem; flex: 1; }
+  .act-btn { min-height: 44px; padding: 0 10px; font-size: 0.82rem; flex: 1; }
   .result-scores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .mobile-tabs {
@@ -1088,7 +1105,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
     flex-shrink: 0;
   }
   .tab-btn {
-    min-height: 40px;
+    min-height: 44px;
     border: 1px solid transparent;
     border-radius: 9px;
     background: transparent;
@@ -1115,7 +1132,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Taiwan 16-Tile Mahjong</h1>
         <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v002 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -1207,11 +1224,18 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
           <!-- Compact Claim / Action Banner -->
           <div id="puzzleBanner" class="puzzle-banner" hidden>
             <span id="puzzleTitle"></span>
-            <button id="puzzleHintBtn" type="button" class="mini-btn" data-text="hint">Hint</button>
+            <div class="head-actions">
+              <button id="puzzleHintBtn" type="button" class="mini-btn" data-text="hint">Hint</button>
+              <button id="puzzleNextBtn" type="button" class="mini-btn" data-text="nextPuzzle">Next Puzzle</button>
+            </div>
           </div>
 
           <div id="claimBar" class="claim-bar" hidden role="region" aria-label="Claim actions"></div>
           <div id="chiPicker" class="chi-picker" hidden></div>
+          <div id="reviewBar" class="review-bar" hidden>
+            <button id="reviewShowResultBtn" type="button" class="act-btn" data-text="showResult">Show Result</button>
+            <button id="reviewNextHandBtn" type="button" class="act-btn primary" data-text="nextHand">Next Hand</button>
+          </div>
 
           <!-- Quick Mobile Toolbar inside table bottom so Undo/New/Mode/Eval are always reachable -->
           <div class="mobile-quick-bar">
@@ -1246,8 +1270,6 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
               <button id="zimoBtn" type="button" class="act-btn win-btn" hidden data-text="zimo">Self-Draw</button>
               <button id="kongSelfBtn" type="button" class="act-btn" hidden data-text="kong">Kong</button>
               <button id="miguiBtn" type="button" class="act-btn" hidden data-text="migui">Ready</button>
-              <button id="hintBtn" type="button" class="act-btn" data-text="hint">Hint</button>
-              <button id="clearSelBtn" type="button" class="act-btn subtle" data-text="deselect">Clear</button>
             </div>
           </div>
 
@@ -1367,6 +1389,16 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
     </div>
   </dialog>
 
+  <!-- New Game Confirmation Dialog (R099 anti-misclick) -->
+  <dialog id="confirmNewDialog" class="modal-dialog" aria-labelledby="confirmNewTitle">
+    <h2 id="confirmNewTitle" data-text="confirmNewTitle">Start a new game?</h2>
+    <p id="confirmNewDesc" data-text="confirmNewDesc">The current hand is in progress. Starting a new game resets the table and dealer streak.</p>
+    <div class="modal-actions">
+      <button id="confirmNewOkBtn" type="button" class="act-btn primary" data-text="confirmNewOk">Start New</button>
+      <button id="confirmNewCancelBtn" type="button" class="act-btn" data-close="confirmNewDialog" data-text="cancel">Cancel</button>
+    </div>
+  </dialog>
+
   <!-- Mode / Rules / P2P Dialog -->
   <dialog id="modeDialog" class="modal-dialog wide" aria-labelledby="modeDialogTitle">
     <div class="dialog-head">
@@ -1380,9 +1412,10 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
           <button type="button" class="seg-btn active" data-mode="solo" data-text="modeSolo">Solo vs AI</button>
           <button type="button" class="seg-btn" data-mode="local" data-text="modeLocal">Pass &amp; Play</button>
           <button type="button" class="seg-btn" data-mode="p2p" data-text="modeP2P">Online P2P</button>
+          <button type="button" class="seg-btn" data-mode="puzzle" data-text="modePuzzle">Puzzles</button>
         </div>
         <div id="seatConfigBox" class="seat-config-box"></div>
-        <div class="field-row">
+        <div id="assistPolicyRow" class="field-row">
           <label for="assistPolicySelect" data-text="assistPolicy">Computer assist</label>
           <select id="assistPolicySelect" class="ctrl-select">
             <option value="off" data-text="assistOff">Off</option>
@@ -1390,8 +1423,11 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
             <option value="seat0" data-text="assistSeat0">Seat 1 only</option>
           </select>
         </div>
+        <div id="modePuzzleBox" class="mode-puzzle-box" hidden>
+          <div id="modePuzzleList" class="puzzle-list"></div>
+        </div>
         <div id="p2pLobbyBox" class="p2p-box" hidden>
-          <p class="hint-note" data-text="p2pCryptoNote">Zero-trust 144-tile Mental Poker (SRA) wall. Simultaneous claim arbitration keeps undeclared hands private.</p>
+          <p class="hint-note" data-text="p2pCryptoNote">257-bit SRA cryptographic wall (host-dealt with post-hand key verification). Simultaneous claim arbitration keeps undeclared hands private.</p>
           <div class="p2p-row">
             <button id="createRoomBtn" type="button" class="act-btn primary" data-text="createRoom">Create Room</button>
             <input id="joinRoomInput" class="text-input room-input" type="text" maxlength="4" placeholder="ABCD" aria-label="Room code">
@@ -1583,7 +1619,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details>
-        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=taiwan-mahjong&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
+        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=taiwan-mahjong&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
         <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
       </footer>
     </div>
@@ -1604,7 +1640,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1705,6 +1741,18 @@ const messages = {
     "winnerRon": "{name} wins from {from} ({tai} tai)",
     "multiWinner": "{count} winners ({tai} total tai)",
     "reviewReplay": "Review",
+    "showResult": "Show Result",
+    "nextPuzzle": "Next Puzzle",
+    "confirmNewTitle": "Start a new game?",
+    "confirmNewDesc": "The current hand is in progress. Starting a new game resets the table and dealer streak.",
+    "confirmNewOk": "Start New",
+    "undoSent": "Undo request sent. Waiting for opponent…",
+    "joiningRoom": "Joining room {code}…",
+    "ruleTagFmt": "{deck} · {base}/{tai} · {mq}{ligu}",
+    "mq3Short": "3-Tai",
+    "mqStdShort": "Std",
+    "liguShort": " · Ligu",
+    "scoreTotalNote": "{scope} · Cumulative: {list}",
     "passCurtainTitle": "Pass to {name}",
     "passCurtainDesc": "Hide the screen from other players before revealing.",
     "tapReveal": "Tap to reveal hand",
@@ -1721,12 +1769,12 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust 144-tile Mental Poker (SRA) wall. Simultaneous claim arbitration protects undeclared hands.",
+    "p2pCryptoNote": "257-bit SRA cryptographic wall (host-dealt with post-hand key verification). Simultaneous claim arbitration protects undeclared hands.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
     "transportLabel": "Transport",
-    "transportWebrtc": "WebRTC (PeerJS Cloud)",
+    "transportWebrtc": "Cross-device Online (WebRTC)",
     "transportLocal": "Same-Browser Tabs",
     "leaveToAi": "Leave (AI Takeover)",
     "disconnect": "Close Room",
@@ -1777,7 +1825,7 @@ const messages = {
     "helpPlay": "**Playing & Anti-Misclick.** Tap a tile once to raise it and highlight matching tiles across all four rivers; tap it again or press **Discard** to play.",
     "helpUndo": "**Undo & Forward.** Unlimited undo vs AI; human-to-human games require consent. Use **↶ Undo │ ↷ Forward**.",
     "helpEval": "**Evaluation (◎ Eval).** Shows exact shanten, effective draws (ukeire), deal-in risk, and push/fold advice using public information only.",
-    "helpCrypto": "**Zero-Trust SRA Wall.** Online P2P shuffles 136/144 tiles with 257-bit SRA encryption and verifies keys automatically after each hand.",
+    "helpCrypto": "**SRA Cryptographic Wall.** Online P2P shuffles 136/144 tiles with 257-bit SRA encryption (host-dealt, per-seat privacy masking) and verifies keys automatically after each hand.",
     "helpLeisure": "**Pure Leisure.** Virtual points only—no real money, deposits, or gambling links.",
     "feedbackLink": "Report issue / suggestion",
     "moreApps": "Explore other apps by TaiOne ↗",
@@ -1803,7 +1851,7 @@ const messages = {
     "noWaits": "Not tenpai yet",
     "taiTotal": "{n} tai",
     "puzzleSolved": "Great discard! Matches recommended line.",
-    "puzzleTryAgain": "Playable, but a sharper discard exists.",
+    "puzzleTryAgain": "Not the best discard — try another tile or tap Hint.",
     "puzzleHintMsg": "Recommended: {tiles}",
     "roomStatus": "Room {code} · {role} · {count} connected",
     "onlineOnly": "Online P2P requires the live web version.",
@@ -1958,6 +2006,18 @@ const messages = {
     "winnerRon": "{name} 胡 {from}（{tai} 台）",
     "multiWinner": "一炮 {count} 響（共 {tai} 台）",
     "reviewReplay": "復盤",
+    "showResult": "查看結算",
+    "nextPuzzle": "下一題",
+    "confirmNewTitle": "確定重新開局？",
+    "confirmNewDesc": "目前牌局仍在進行中，重新開局會清除本局進度與連莊紀錄。",
+    "confirmNewOk": "確定新局",
+    "undoSent": "已送出悔棋請求，等待對方同意…",
+    "joiningRoom": "正在加入房間 {code}…",
+    "ruleTagFmt": "{deck}張 · {base}/{tai} · {mq}{ligu}",
+    "mq3Short": "門清三",
+    "mqStdShort": "門清",
+    "liguShort": " · 哩咕",
+    "scoreTotalNote": "{scope}｜累計：{list}",
     "passCurtainTitle": "請交給 {name}",
     "passCurtainDesc": "請避開其他玩家視線後再顯示手牌。",
     "tapReveal": "點擊查看手牌",
@@ -1974,13 +2034,13 @@ const messages = {
     "assistOff": "關閉",
     "assistAll": "全員開啟",
     "assistSeat0": "僅座位 1",
-    "p2pCryptoNote": "零信任 144 張 Mental Poker (SRA) 加密牌牆；吃碰槓胡採同步宣告視窗仲裁，不洩漏未宣告手牌。",
+    "p2pCryptoNote": "257-bit SRA 加密牌牆（房主洗牌並於局後公開金鑰驗牌）；吃碰槓胡採同步宣告仲裁，不洩漏未宣告手牌。",
     "createRoom": "建立房間",
     "joinRoom": "加入",
     "spectate": "觀戰",
     "transportLabel": "連線方式",
-    "transportWebrtc": "WebRTC（PeerJS 雲端信令）",
-    "transportLocal": "同瀏覽器多分頁測試",
+    "transportWebrtc": "跨裝置線上連線",
+    "transportLocal": "同機多視窗測試",
     "leaveToAi": "離席（交給電腦）",
     "disconnect": "關閉房間",
     "ruleVariants": "變體規則",
@@ -2030,7 +2090,7 @@ const messages = {
     "helpPlay": "**出牌與防誤觸。** 輕點手牌會先浮起並同步高亮四家牌河中的相同牌；再點一次或按「**打出**」才會出牌，避免誤觸放槍。",
     "helpUndo": "**悔棋與前進。** 單人對電腦隨時無條件同意悔棋；真人間採請求同意制。工具列統一使用 **↶ 悔棋 │ ↷ 前進**。",
     "helpEval": "**即時評估（◎ 評估）。** 僅依自身手牌與公開資訊計算精確向聽數、有效進張枚數、現物／筋牌／壁牌放槍風險與進攻／棄和建議。",
-    "helpCrypto": "**零信任加密牌牆。** 線上對戰採 257-bit SRA 可交換加密 136／144 張牌牆，支援頭端摸牌、尾端補花／補槓與局後自動驗牌。",
+    "helpCrypto": "**SRA 加密驗牌牌牆。** 線上對戰採 257-bit SRA 加密 136／144 張牌牆（房主託管洗牌、逐席視野隔離，局後公開金鑰自動驗牌）。",
     "helpLeisure": "**純休閒零賭博。** 全站僅使用虛擬底台點數，無真錢、儲值或任何賭博導流。",
     "feedbackLink": "回報問題／建議／敲碗",
     "moreApps": "查看 TaiOne 的其他應用程式 ↗",
@@ -2056,7 +2116,7 @@ const messages = {
     "noWaits": "尚未聽牌",
     "taiTotal": "共 {n} 台",
     "puzzleSolved": "漂亮！這張正是推薦的何切最佳解。",
-    "puzzleTryAgain": "可以打，但還有更進取或更安全的選擇。",
+    "puzzleTryAgain": "這張不是最佳解，請再想想或點「提示」看解答。",
     "puzzleHintMsg": "推薦打張：{tiles}",
     "roomStatus": "房號 {code} · {role} · 已連線 {count}",
     "onlineOnly": "線上對戰需使用連網正式版。",
@@ -2133,6 +2193,12 @@ const messages = {
       evalTitle: "◎ 评估", tabTable: "牌桌", tabTracker: "记牌", tabRecord: "记录", tabEval: "评估",
       you: "你", west: "西家", north: "对家", east: "东家", dealerMark: "庄",
       yourTurn: "轮到你", roundComplete: "本局结束", drawGame: "流局（铁八墩）",
+      showResult: "查看结算", nextPuzzle: "下一题",
+      confirmNewTitle: "确定重新开局？", confirmNewDesc: "当前牌局仍在进行中，重新开局会清除本局进度与连庄记录。", confirmNewOk: "确定新局",
+      undoSent: "已发送悔棋请求，等待对方同意…", joiningRoom: "正在加入房间 {code}…",
+      ruleTagFmt: "{deck}张 · {base}/{tai} · {mq}{ligu}", mq3Short: "门清三", mqStdShort: "门清", liguShort: " · 哩咕",
+      scoreTotalNote: "{scope}｜累计：{list}",
+      transportWebrtc: "跨设备在线连接", transportLocal: "同机多窗口测试",
       feedbackLink: "反馈问题／建议", moreApps: "查看 TaiOne 的其他应用 ↗",
       checkUpdate: "检查更新并安装", download: "下载离线 HTML",
       fixedVersion: "此离线 HTML 即使联网也不会自动更新，如需新版请重新下载。",
@@ -6007,6 +6073,8 @@ if (typeof module !== 'undefined' && module.exports) {
   let currentRoundProof = null;
   let lastCommittedScoreKey = null;
   let actionPending = false;
+  let resultMinimized = false;
+  let pendingUndoDecliner = null;
 
   const $ = id => document.getElementById(id);
 
@@ -6123,11 +6191,17 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function renderModeBadge() {
     const b = $('modeBadge');
-    if (!b) return;
-    if (state && state.puzzleId) b.textContent = t('modePuzzle');
-    else if (playMode === 'p2p') b.textContent = p2pRole === 'spectator' ? t('modeSpectate') : t('modeP2P');
-    else if (playMode === 'local') b.textContent = t('modeLocal');
-    else b.textContent = t('modeSolo');
+    if (b) {
+      if (state && state.puzzleId) b.textContent = t('modePuzzle');
+      else if (playMode === 'p2p') b.textContent = p2pRole === 'spectator' ? t('modeSpectate') : t('modeP2P');
+      else if (playMode === 'local') b.textContent = t('modeLocal');
+      else b.textContent = t('modeSolo');
+    }
+    const lvSel = $('levelSelect');
+    if (lvSel) {
+      const hideLevel = Boolean(state && state.puzzleId) || (playMode !== 'solo' && seatTypes.every(s => s === 'human'));
+      lvSel.hidden = hideLevel;
+    }
   }
 
   function seatDisplayName(seat) {
@@ -6198,6 +6272,7 @@ if (typeof module !== 'undefined' && module.exports) {
     miguiArmed = false;
     currentRoundProof = null;
     lastCommittedScoreKey = null;
+    resultMinimized = false;
 
     const rules = C.normalizeRules(o.rules || prefs.rules);
     prefs.rules = rules;
@@ -6271,8 +6346,15 @@ if (typeof module !== 'undefined' && module.exports) {
     const remWall = Math.max(0, state.wallEnd - state.wallStart);
     const rules = state.rules;
     const deckCnt = rules.withFlowers ? 144 : 136;
-    const mqLabel = rules.menqingBonus3 ? '3-Tai MQ' : 'MQ+Zimo';
-    $('ruleTag').textContent = `${deckCnt} · ${rules.basePts}/${rules.taiPts} · ${mqLabel}${rules.allowLigu ? ' · Ligu' : ''}`;
+    const mqLabel = rules.menqingBonus3 ? t('mq3Short') : t('mqStdShort');
+    const liguLabel = rules.allowLigu ? t('liguShort') : '';
+    $('ruleTag').textContent = t('ruleTagFmt', {
+      deck: deckCnt,
+      base: rules.basePts,
+      tai: rules.taiPts,
+      mq: mqLabel,
+      ligu: liguLabel
+    });
     $('wallMeta').textContent = `${windLabel(state.roundWind)}${state.handNumber} · ${remWall}`;
 
     const cb = $('cryptoBadge');
@@ -6486,8 +6568,14 @@ if (typeof module !== 'undefined' && module.exports) {
     if (state.puzzleId) {
       const pz = C.PUZZLES.find(p => p.id === state.puzzleId);
       const code = T.tileCode(T.tileType(uid));
+      if (pz && !pz.bestDiscards.includes(code)) {
+        showToast(t('puzzleTryAgain'));
+        selectedTileUid = null;
+        actionPending = false;
+        renderTable();
+        return;
+      }
       if (pz && pz.bestDiscards.includes(code)) showToast(t('puzzleSolved'));
-      else showToast(t('puzzleTryAgain'));
     }
 
     try {
@@ -6512,17 +6600,20 @@ if (typeof module !== 'undefined' && module.exports) {
       state.currentTurn === viewingSeat && isLocalControlSeat(viewingSeat);
 
     $('discardBtn').disabled = !canActSelf || selectedTileUid === null;
-    $('clearSelBtn').disabled = selectedTileUid === null && !miguiArmed;
-    $('hintBtn').disabled = !canActSelf || !isEvalAllowedForSeat(viewingSeat);
+    const clearBtn = $('clearSelBtn');
+    if (clearBtn) clearBtn.disabled = selectedTileUid === null && !miguiArmed;
+    const hintBtn = $('hintBtn');
+    if (hintBtn) hintBtn.disabled = !canActSelf || !isEvalAllowedForSeat(viewingSeat);
 
     const selfActs = canActSelf ? C.getSelfActions(state, viewingSeat) : [];
     const hasZimo = selfActs.some(a => a.type === 'zimo');
-    const kongAct = selfActs.find(a => a.type === 'ankan' || a.type === 'kakan');
+    const kongs = selfActs.filter(a => a.type === 'ankan' || a.type === 'kakan');
     const hasMigui = selfActs.some(a => a.type === 'migui');
 
     $('zimoBtn').hidden = !hasZimo;
-    $('kongSelfBtn').hidden = !kongAct;
-    if (kongAct) $('kongSelfBtn').textContent = t('kong') + ' ' + shortTileLabel(kongAct.tileType);
+    $('kongSelfBtn').hidden = kongs.length === 0;
+    if (kongs.length === 1) $('kongSelfBtn').textContent = t('kong') + ' ' + shortTileLabel(kongs[0].tileType);
+    else if (kongs.length > 1) $('kongSelfBtn').textContent = t('kong') + ' (' + kongs.length + ')';
     $('miguiBtn').hidden = !hasMigui;
 
     // Claim bar for Ron / Kong / Pong / Chi / Pass
@@ -6615,8 +6706,14 @@ if (typeof module !== 'undefined' && module.exports) {
       return '<div class="sb-cell"><span class="sb-name">' + seatDisplayName(s) + '</span>' +
         '<span class="sb-val ' + cls + '" dir="ltr">' + (val >= 0 ? '+' : '') + val + '</span></div>';
     }).join('');
-    $('scoreScopeNote').textContent = (playMode === 'solo' ? t('scoreSolo') : t('scoreMulti')) +
-      ' · Total: ' + persistentScores.map(n => (n >= 0 ? '+' : '') + n).join(' / ');
+    const scoreList = [0, 1, 2, 3].map(s => {
+      const n = persistentScores[s];
+      return seatDisplayName(s) + ' ' + (n >= 0 ? '+' : '') + n;
+    }).join(' · ');
+    $('scoreScopeNote').textContent = t('scoreTotalNote', {
+      scope: playMode === 'solo' ? t('scoreSolo') : t('scoreMulti'),
+      list: scoreList
+    });
 
     // 34-Tile Tracker Matrix
     const pub = AI.makePublicView(state, viewingSeat);
@@ -6748,11 +6845,19 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function renderRoundResult() {
     const ov = $('roundResult');
+    const rb = $('reviewBar');
     if (!state || state.phase !== 'ended' || !state.result) {
       ov.hidden = true;
+      if (rb) rb.hidden = true;
+      return;
+    }
+    if (resultMinimized) {
+      ov.hidden = true;
+      if (rb) rb.hidden = false;
       return;
     }
     ov.hidden = false;
+    if (rb) rb.hidden = true;
     const res = state.result;
     if (res.type === 'draw') {
       $('resultHeadline').textContent = t('drawGame');
@@ -6842,7 +6947,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function scheduleAiIfNeeded() {
     clearAiTimer();
-    if (!state || state.phase !== 'playing') return;
+    if (!state || state.phase !== 'playing' || state.puzzleId) return;
 
     const expectedSeq = state.seq;
     const expectedPhase = state.turnPhase;
@@ -6927,14 +7032,33 @@ if (typeof module !== 'undefined' && module.exports) {
       showToast(t('undoEmpty'));
       return;
     }
+    if (playMode === 'p2p' && activeTransport) {
+      if (p2pConnectedPeers === 0 && activeTransport.isHost) {
+        const prev = C.undoState(state);
+        if (prev) {
+          clearAiTimer();
+          state = prev;
+          selectedTileUid = null;
+          miguiArmed = false;
+          resultMinimized = false;
+          syncAllP2PPeers();
+          renderAll();
+        }
+        return;
+      }
+      activeTransport.broadcast({ type: 'undo_request', fromSeat: p2pSeat, fromName: seatDisplayName(p2pSeat) });
+      showToast(t('undoSent'));
+      return;
+    }
     if (playMode !== 'solo') {
       // Human-to-human consent rule!
       const dlg = $('undoReqDialog');
       $('undoReqDesc').textContent = t('undoRequestDesc', { name: seatDisplayName(viewingSeat) });
       pendingUndoResolver = () => {
         const prev = C.undoState(state);
-        if (prev) { state = prev; selectedTileUid = null; showToast(t('undoAccepted')); renderAll(); }
+        if (prev) { state = prev; selectedTileUid = null; resultMinimized = false; showToast(t('undoAccepted')); renderAll(); }
       };
+      pendingUndoDecliner = () => { showToast(t('undoDeclined')); };
       dlg.showModal();
       return;
     }
@@ -6944,6 +7068,7 @@ if (typeof module !== 'undefined' && module.exports) {
       state = prev;
       selectedTileUid = null;
       miguiArmed = false;
+      resultMinimized = false;
       renderAll();
     }
   }
@@ -7001,18 +7126,23 @@ if (typeof module !== 'undefined' && module.exports) {
     $('shareDialog').showModal();
   }
 
-  function openPuzzleDialog() {
-    const list = $('puzzleList');
-    list.innerHTML = C.PUZZLES.map(pz =>
+  function renderPuzzleItemsInto(container, closeDialogId) {
+    if (!container) return;
+    container.innerHTML = C.PUZZLES.map(pz =>
       '<div class="puzzle-item"><div class="puzzle-meta"><h4>' + t(pz.titleKey) + '</h4><p>' + t(pz.descKey) + '</p></div>' +
       '<button type="button" class="act-btn primary" data-pz-id="' + pz.id + '">' + t('applyStart') + '</button></div>'
     ).join('');
-    list.querySelectorAll('[data-pz-id]').forEach(btn => {
+    container.querySelectorAll('[data-pz-id]').forEach(btn => {
       btn.addEventListener('click', () => {
         loadPuzzle(btn.dataset.pzId);
-        $('puzzleDialog').close();
+        const dlg = $(closeDialogId);
+        if (dlg && dlg.open) dlg.close();
       });
     });
+  }
+
+  function openPuzzleDialog() {
+    renderPuzzleItemsInto($('puzzleList'), 'puzzleDialog');
     $('puzzleDialog').showModal();
   }
 
@@ -7026,8 +7156,23 @@ if (typeof module !== 'undefined' && module.exports) {
     hintedTileUid = null;
     miguiArmed = false;
     lastCommittedScoreKey = null;
+    resultMinimized = false;
     renderModeBadge();
     renderAll();
+  }
+
+  function updateModeDialogVisibility(selectedMode) {
+    const isPuzzle = selectedMode === 'puzzle';
+    $('p2pLobbyBox').hidden = selectedMode !== 'p2p';
+    const pzBox = $('modePuzzleBox');
+    if (pzBox) {
+      pzBox.hidden = !isPuzzle;
+      if (isPuzzle) renderPuzzleItemsInto($('modePuzzleList'), 'modeDialog');
+    }
+    const scBox = $('seatConfigBox');
+    if (scBox) scBox.hidden = isPuzzle;
+    const apRow = $('assistPolicyRow');
+    if (apRow) apRow.hidden = isPuzzle;
   }
 
   function syncModeDialogFromState() {
@@ -7046,10 +7191,11 @@ if (typeof module !== 'undefined' && module.exports) {
     $('feltSelect').value = prefs.felt;
     $('indexToggle').checked = prefs.showIndex;
 
-    document.querySelectorAll('#modeSegRow .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === playMode));
+    const activeMode = (state && state.puzzleId) ? 'puzzle' : playMode;
+    document.querySelectorAll('#modeSegRow .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === activeMode));
     const preset = C.detectPreset(r);
     document.querySelectorAll('#presetSegRow .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === preset));
-    $('p2pLobbyBox').hidden = playMode !== 'p2p';
+    updateModeDialogVisibility(activeMode);
     renderSeatConfigBox();
   }
 
@@ -7227,6 +7373,7 @@ if (typeof module !== 'undefined' && module.exports) {
         return; // Drop out-of-order stale snapshot
       }
       state = msg.state;
+      if (state.phase !== 'ended') resultMinimized = false;
       if (Array.isArray(msg.seatTypes) && msg.seatTypes.length === 4) seatTypes = msg.seatTypes.slice();
       if (msg.role === 'spectator' || msg.assignedSeat === -1) {
         p2pRole = 'spectator';
@@ -7269,6 +7416,69 @@ if (typeof module !== 'undefined' && module.exports) {
         });
         afterStateChange();
       } catch { /* ignore */ }
+      return;
+    }
+    if (msg.type === 'action_self' && state && msg.seat != null && msg.action) {
+      if (activeTransport && activeTransport.isHost && fromPeer) {
+        const info = p2pPeers.get(fromPeer);
+        if (!info || info.role !== 'player' || info.seat !== msg.seat) return;
+      }
+      try {
+        C.applySelfAction(state, msg.seat, msg.action, {
+          skipUndo: true,
+          reqId: msg.reqId || msg.msgId,
+          seq: msg.actionSeq
+        });
+        afterStateChange();
+      } catch { /* ignore */ }
+      return;
+    }
+    if (msg.type === 'undo_request' && state) {
+      if (p2pRole === 'spectator') return;
+      const dlg = $('undoReqDialog');
+      const requester = msg.fromName || seatDisplayName(msg.fromSeat != null ? msg.fromSeat : 0);
+      $('undoReqDesc').textContent = t('undoRequestDesc', { name: requester });
+      pendingUndoResolver = () => {
+        if (activeTransport && activeTransport.isHost) {
+          const prev = C.undoState(state);
+          if (prev) {
+            clearAiTimer();
+            state = prev;
+            selectedTileUid = null;
+            resultMinimized = false;
+            syncAllP2PPeers();
+            renderAll();
+          }
+          activeTransport.broadcast({ type: 'undo_response', accepted: true });
+        } else if (activeTransport) {
+          activeTransport.broadcast({ type: 'undo_response', accepted: true });
+        }
+        showToast(t('undoAccepted'));
+      };
+      pendingUndoDecliner = () => {
+        if (activeTransport) activeTransport.broadcast({ type: 'undo_response', accepted: false });
+        showToast(t('undoDeclined'));
+      };
+      if (dlg && !dlg.open) dlg.showModal();
+      return;
+    }
+    if (msg.type === 'undo_response') {
+      if (msg.accepted) {
+        if (activeTransport && activeTransport.isHost && state) {
+          const prev = C.undoState(state);
+          if (prev) {
+            clearAiTimer();
+            state = prev;
+            selectedTileUid = null;
+            resultMinimized = false;
+            syncAllP2PPeers();
+            renderAll();
+          }
+        }
+        showToast(t('undoAccepted'));
+      } else {
+        showToast(t('undoDeclined'));
+      }
     }
   }
 
@@ -7300,32 +7510,50 @@ if (typeof module !== 'undefined' && module.exports) {
       if (selectedTileUid === null) { showToast(t('selectFirst')); return; }
       performHumanDiscard(selectedTileUid);
     });
-    $('zimoBtn').addEventListener('click', () => {
+    function performSelfAction(action, reqSuffix) {
       if (actionPending || !state || state.phase !== 'playing' || state.turnPhase !== 'discard' || state.currentTurn !== viewingSeat || !isLocalControlSeat(viewingSeat)) return;
       actionPending = true;
       try {
-        C.applySelfAction(state, viewingSeat, { type: 'zimo' }, { reqId: `zimo_${state.handNumber}_${state.seq || 0}` });
+        const reqId = `${reqSuffix}_${state.handNumber}_${state.seq || 0}`;
+        const actionSeq = state.seq;
+        C.applySelfAction(state, viewingSeat, action, { reqId });
+        selectedTileUid = null;
+        if (playMode === 'p2p' && activeTransport) {
+          activeTransport.broadcast({ type: 'action_self', seat: viewingSeat, action, reqId, actionSeq });
+        }
         afterStateChange();
       } catch (err) {
         showToast(err.message);
       } finally {
         actionPending = false;
       }
+    }
+
+    $('zimoBtn').addEventListener('click', () => {
+      performSelfAction({ type: 'zimo' }, 'zimo');
     });
     $('kongSelfBtn').addEventListener('click', () => {
       if (actionPending || !state || state.phase !== 'playing' || state.turnPhase !== 'discard' || state.currentTurn !== viewingSeat || !isLocalControlSeat(viewingSeat)) return;
       const acts = C.getSelfActions(state, viewingSeat);
-      const kong = acts.find(a => a.type === 'ankan' || a.type === 'kakan');
-      if (kong) {
-        actionPending = true;
-        try {
-          C.applySelfAction(state, viewingSeat, kong, { reqId: `kong_${state.handNumber}_${state.seq || 0}_${kong.tileType}` });
-          selectedTileUid = null;
-          afterStateChange();
-        } catch (err) {
-          showToast(err.message);
-        } finally {
-          actionPending = false;
+      const kongs = acts.filter(a => a.type === 'ankan' || a.type === 'kakan');
+      if (kongs.length === 1) {
+        performSelfAction(kongs[0], 'kong_' + kongs[0].tileType);
+      } else if (kongs.length > 1) {
+        const picker = $('chiPicker');
+        if (picker) {
+          picker.hidden = false;
+          picker.innerHTML = kongs.map((k, idx) =>
+            '<button type="button" class="chi-opt-btn" data-kong-idx="' + idx + '">' +
+            '<span class="mj-tile-sm">' + T.renderTileSvg(k.tileType, { isType: true, showIndex: prefs.showIndex }) + '</span>' +
+            '<span>' + t('kong') + ' ' + shortTileLabel(k.tileType) + '</span></button>'
+          ).join('');
+          picker.querySelectorAll('[data-kong-idx]').forEach(ob => {
+            ob.addEventListener('click', () => {
+              picker.hidden = true;
+              const chosen = kongs[Number(ob.dataset.kongIdx)];
+              if (chosen) performSelfAction(chosen, 'kong_' + chosen.tileType);
+            });
+          });
         }
       }
     });
@@ -7334,28 +7562,39 @@ if (typeof module !== 'undefined' && module.exports) {
       showToast(t('miguiArmed'));
       renderSelfHand();
     });
-    $('hintBtn').addEventListener('click', () => {
-      if (!state || state.turnPhase !== 'discard' || state.currentTurn !== viewingSeat) return;
-      const pub = AI.makePublicView(state, viewingSeat);
-      const rec = AI.pickDiscard(pub, 6);
-      if (rec != null) {
-        hintedTileUid = rec;
-        selectedTileUid = rec;
-        renderTable();
-      } else {
-        showToast(t('noHint'));
-      }
-    });
     $('puzzleHintBtn').addEventListener('click', () => {
       const pz = state && state.puzzleId ? C.PUZZLES.find(p => p.id === state.puzzleId) : null;
       if (pz) showToast(t('puzzleHintMsg', { tiles: pz.bestDiscards.join(' / ') }));
     });
-    $('clearSelBtn').addEventListener('click', () => {
-      selectedTileUid = null;
-      hintedTileUid = null;
-      miguiArmed = false;
-      renderTable();
-    });
+    const pzNext = $('puzzleNextBtn');
+    if (pzNext) {
+      pzNext.addEventListener('click', () => {
+        const curIdx = state && state.puzzleId ? C.PUZZLES.findIndex(p => p.id === state.puzzleId) : -1;
+        const nextPz = C.PUZZLES[(curIdx + 1) % C.PUZZLES.length];
+        if (nextPz) loadPuzzle(nextPz.id);
+      });
+    }
+
+    function requestNewRound() {
+      if (state && state.phase === 'playing' && state.turnCount > 0) {
+        const dlg = $('confirmNewDialog');
+        if (dlg && !dlg.open) { dlg.showModal(); return; }
+      }
+      startNewHand({ rules: prefs.rules, useCrypto: playMode === 'p2p' && Boolean(activeTransport?.isHost) });
+    }
+
+    function startNextHandFromResult() {
+      const r = (state && state.result) || {};
+      startNewHand({
+        rules: prefs.rules,
+        dealerSeat: r.nextDealerSeat != null ? r.nextDealerSeat : 0,
+        streak: r.nextStreak || 0,
+        roundWind: r.nextRoundWind || 0,
+        handNumber: r.nextHandNumber || 1,
+        keepScores: true,
+        useCrypto: playMode === 'p2p' && Boolean(activeTransport?.isHost)
+      });
+    }
 
     $('undoBtn').addEventListener('click', handleUndo);
     $('redoBtn').addEventListener('click', handleRedo);
@@ -7363,21 +7602,30 @@ if (typeof module !== 'undefined' && module.exports) {
     $('mRedoBtn').addEventListener('click', handleRedo);
     $('evalToggleBtn').addEventListener('click', toggleEval);
     $('mEvalBtn').addEventListener('click', toggleEval);
-    $('newRoundBtn').addEventListener('click', () => startNewHand({ rules: prefs.rules }));
-    $('mNewBtn').addEventListener('click', () => startNewHand({ rules: prefs.rules }));
-    $('resultNextBtn').addEventListener('click', () => {
-      const r = state.result || {};
-      startNewHand({
-        rules: prefs.rules,
-        dealerSeat: r.nextDealerSeat != null ? r.nextDealerSeat : 0,
-        streak: r.nextStreak || 0,
-        roundWind: r.nextRoundWind || 0,
-        handNumber: r.nextHandNumber || 1,
-        keepScores: true
+    $('newRoundBtn').addEventListener('click', requestNewRound);
+    $('mNewBtn').addEventListener('click', requestNewRound);
+    const confirmNewOk = $('confirmNewOkBtn');
+    if (confirmNewOk) {
+      confirmNewOk.addEventListener('click', () => {
+        const dlg = $('confirmNewDialog');
+        if (dlg && dlg.open) dlg.close();
+        startNewHand({ rules: prefs.rules, useCrypto: playMode === 'p2p' && Boolean(activeTransport?.isHost) });
       });
-    });
+    }
+    $('resultNextBtn').addEventListener('click', startNextHandFromResult);
+    const revNext = $('reviewNextHandBtn');
+    if (revNext) revNext.addEventListener('click', startNextHandFromResult);
+    const revShow = $('reviewShowResultBtn');
+    if (revShow) {
+      revShow.addEventListener('click', () => {
+        resultMinimized = false;
+        setMobileTab('table');
+        renderRoundResult();
+      });
+    }
     $('resultReplayBtn').addEventListener('click', () => {
-      $('roundResult').hidden = true;
+      resultMinimized = true;
+      renderRoundResult();
       setSideTab('record');
       if (window.matchMedia('(max-width: 959px)').matches) setMobileTab('record');
     });
@@ -7389,7 +7637,7 @@ if (typeof module !== 'undefined' && module.exports) {
       btn.addEventListener('click', () => {
         const m = btn.dataset.mode;
         document.querySelectorAll('#modeSegRow .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
-        $('p2pLobbyBox').hidden = m !== 'p2p';
+        updateModeDialogVisibility(m);
       });
     });
 
@@ -7413,7 +7661,13 @@ if (typeof module !== 'undefined' && module.exports) {
 
     $('applyModeBtn').addEventListener('click', () => {
       const modeBtnActive = document.querySelector('#modeSegRow .seg-btn.active');
-      playMode = modeBtnActive ? modeBtnActive.dataset.mode : 'solo';
+      const chosenMode = modeBtnActive ? modeBtnActive.dataset.mode : 'solo';
+      if (chosenMode === 'puzzle') {
+        $('modeDialog').close();
+        loadPuzzle(C.PUZZLES[0].id);
+        return;
+      }
+      playMode = chosenMode;
       assistPolicy = $('assistPolicySelect').value;
       prefs.felt = $('feltSelect').value;
       prefs.showIndex = $('indexToggle').checked;
@@ -7508,6 +7762,7 @@ if (typeof module !== 'undefined' && module.exports) {
         state = loaded;
         selectedTileUid = null;
         lastCommittedScoreKey = null;
+        resultMinimized = false;
         $('ioStatus').textContent = t('ioLoaded');
         renderAll();
         scheduleAiIfNeeded();
@@ -7548,12 +7803,14 @@ if (typeof module !== 'undefined' && module.exports) {
 
     $('undoAcceptBtn').addEventListener('click', () => {
       $('undoReqDialog').close();
+      pendingUndoDecliner = null;
       if (pendingUndoResolver) { pendingUndoResolver(); pendingUndoResolver = null; }
     });
     $('undoDeclineBtn').addEventListener('click', () => {
       $('undoReqDialog').close();
       pendingUndoResolver = null;
-      showToast(t('undoDeclined'));
+      if (pendingUndoDecliner) { pendingUndoDecliner(); pendingUndoDecliner = null; }
+      else showToast(t('undoDeclined'));
     });
 
     $('helpFeltSelect').addEventListener('change', e => {
@@ -7582,12 +7839,38 @@ if (typeof module !== 'undefined' && module.exports) {
     });
 
     document.addEventListener('keydown', e => {
-      if (e.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) {
+      const tag = e.target?.tagName;
+      const inField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
+      if (e.key === '?' && !inField) {
         const hd = $('helpDialog');
         if (hd && !hd.open) hd.showModal();
+        return;
       }
       if (e.key === 'Escape') {
         document.querySelectorAll('dialog[open]').forEach(d => d.close());
+        return;
+      }
+      if (inField || document.querySelector('dialog[open]')) return;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'z' && !e.shiftKey) { e.preventDefault(); handleUndo(); return; }
+        if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); handleRedo(); return; }
+      }
+      if (!state || state.phase !== 'playing' || state.turnPhase !== 'discard' ||
+          state.currentTurn !== viewingSeat || !isLocalControlSeat(viewingSeat)) return;
+      const hand = state.players[viewingSeat].hand;
+      if (!hand.length) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const idx = selectedTileUid != null ? hand.indexOf(selectedTileUid) : -1;
+        const nextIdx = e.key === 'ArrowRight'
+          ? (idx < 0 ? 0 : (idx + 1) % hand.length)
+          : (idx <= 0 ? hand.length - 1 : idx - 1);
+        selectedTileUid = hand[nextIdx];
+        renderTable();
+      } else if ((e.key === 'Enter' || e.key === ' ') && tag !== 'BUTTON' && selectedTileUid != null) {
+        e.preventDefault();
+        performHumanDiscard(selectedTileUid);
       }
     });
 
@@ -7658,6 +7941,19 @@ if (typeof module !== 'undefined' && module.exports) {
       loadPuzzle(route.puzzle);
     } else {
       startNewHand({ rules: prefs.rules });
+      if (route.room) {
+        if (P2P) {
+          const code = P2P.normalizeRoomCode(route.room);
+          if (code) {
+            const inp = $('joinRoomInput');
+            if (inp) inp.value = code;
+            startP2P({ isHost: false, roomCode: code, role: 'player' });
+            showToast(t('joiningRoom', { code }));
+          }
+        } else {
+          showToast(t('onlineOnly'));
+        }
+      }
     }
     applyLanguage();
   }

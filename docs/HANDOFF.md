@@ -15,7 +15,7 @@
 - `twmj-ai.js`：視野隔離 `makePublicView`、精確向聽與進張、現物／筋牌／壁牌風險評估、L1–L6 AI 與 `◎ 評估`
 - `app.js` / `style.css` / `index.html` / `locales.js`：18 語系（含 RTL `ar`）、4 套護眼桌布、兩段式點選防誤觸、手機雙排 16–17 張手牌
 - 本機儲存鍵：`taiwan-mahjong:state:v1`（帶 `schemaVersion: 1`，單／多人戰績分離）
-- 版號：`v001`（`version.js`）
+- 版號：`v002`（`version.js`）
 - `sw.js` 離線快取所有本機資源（不含 `history/`）
 
 ## 單檔離線版產生與驗收、授權和素材來源
@@ -49,6 +49,12 @@ node tools/test-e2e-edge.mjs
   - 最小局部修復 9 處（`twmj-core.js`、`app.js`、`p2p-net.js`）：核心 `seq`／`controllerEpoch`／`processedReqIds` 冪等與亂序防護、`submitClaimDeclaration` 重複宣告鎖、`applySelfAction` 咪幾暗槓／加槓防禦、`exportRecordText`/`importRecordText` 往返欄位對稱、`makeSanitizedSnapshotForSeat` 五項側通道遮蔽（`seed`、根層 `lastDrawnUid`、他家暗槓、摸牌／暗槓 `log`、他家 `pendingClaims`/`claimDeclarations`）、`scheduleAiIfNeeded` 二次狀態／epoch 檢查與 `claim` 迴圈提前 `break`、移除 `state._scoreCommitted` 改用模組層 `lastCommittedScoreKey`、集中式 `cleanup()` 與退出 P2P 重置 `seatTypes`/`p2pPeers`、真人動作 `actionPending` 連點鎖與例外保護、`ioImportBtn` 匯入後補排程 AI、`p2p-net.js` `close()` 清除 `seenMsgIds`/`lastSeqByPeer`。
   - 驗證結果：`node tools/state-test.mjs` → `PASS: [taiwan-mahjong] 1000 games, 0 errors`（Node v24 `--expose-gc` 實測 Heap `11.4 -> 12.2MB`，淨增 `+0.8MB`，400→1000 局 `0.0MB`）；`offline.mjs` 重建；`verify.mjs`（16/16）、`stability-lint`（0 error / 0 warn）、`test-properties.mjs`（60 局）、`test-differential.mjs`（1225 checks）、`test-crypto-p2p.mjs`、`test-mutation.mjs`（12/12 KILLED）、`test-e2e-edge.mjs`（4 分頁 P2P + 離線檔 `errors=0`）全數 PASS。
   - `[KNOWN_BUGS_CANDIDATE] [資訊隔離側通道與批次 AI 搶牌崩潰] 逐席過濾快照易漏刪根層 lastDrawnUid、事件 log（摸牌/暗槓）與他家 pendingClaims/claimDeclarations，且多 AI 搶牌迴圈若前家胡牌轉 ended 未 break 會拋例外 -> sanitizeStateForPlayer 必同步遮蔽根層暫存、暗槓/摸牌 log 與他家待搶牌欄位，AI 搶牌迴圈每步須檢查 phase/turnPhase 並帶 controllerEpoch，退出 P2P 必集中 cleanup() 並重置 seatTypes。`
+- 2026-12-26 依 `docs/REVIEW.md` 完成 `v002` 實戰互動與 P2P 接線修繕（Top 3 與關鍵 Bug）：
+  - **覆盤 ⇄ 結算／下一局雙向流**：`#roundResult` 按下 `復盤` 後於牌桌浮出 `#reviewBar`（`查看結算 ｜ 下一局`），保留連莊／風圈／累計積分；不再被迫按 `↺ 新一局` 洗白進度。
+  - **防誤觸與手機 44px 熱區（R099 / R100）**：對局進行中點擊 `#newRoundBtn` / `#mNewBtn` 改為彈出 `#confirmNewDialog` 二次確認；手機版 `.mq-btn`、`.act-btn`、`.tab-btn`、`.claim-btn` 全數拉高至 `min-height: 44px`；拉高 `.table-felt .act-btn.primary` 暖金／深綠高對比主強調色；補齊桌面鍵盤流（`←/→` 選牌、`Enter/Space` 出牌、`Ctrl+Z/Y` 悔棋前進）與多組暗槓／加槓選擇器。
+  - **題庫升格與減法瘦身**：`☰ 模式` 新增第四主頁籤「殘局練習」直達 8 題何切／聽牌／防守題庫；修正題庫答錯後鎖定原題重試（不再讓 AI 繼續把題目打成普通牌局），於橫幅補上「下一題」；移除與 `◎ 評估` 重疊的手牌區 `#hintBtn` / `#clearSelBtn`，非 AI 模式隱藏頂列難度選單，並將規則標籤／累計戰績／連線方式改為自然中文。
+  - **P2P 接線補齊與文案對齊**：`init()` 接通分享網址 `#room=` 自動進房；補上 P2P 遠端悔棋請求／同意制（`undo_request` / `undo_response`）與自摸／槓（`action_self`）同步；將 SRA 文案誠實對齊為「房主洗牌、逐席視野隔離＋局後公開金鑰驗牌」。
+  - 驗證結果：`offline.mjs` 重建、`verify.mjs`（16/16）、`stability-lint`（0 error / 0 warn）、`stability-smoke`（5/5）、`test-properties.mjs`、`test-crypto-p2p.mjs`、`test-e2e-edge.mjs`（含新局防誤觸、模式題庫、題庫重試鎖、手機 44px 熱區、`#room=` 自動進房）全數 PASS。
 - 實機待測項目：iPhone Safari / Android Chrome 真機加入主畫面、雙指縮放與長局舒適度、跨網路真實 WebRTC 連線（PeerJS 雲端信令）。
 
 ## 已知限制與下一步

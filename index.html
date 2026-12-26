@@ -8,7 +8,7 @@
   <meta name="description" content="Taiwan 16-Tile Mahjong — classic 4-player mahjong with pure SVG tiles, Lv.1–6 AI, exact shanten &amp; defense evaluation, 144-tile Mental Poker SRA P2P, puzzles, and offline HTML.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Taiwan 16-Tile Mahjong">
-  <meta property="og:description" content="Play Taiwan 16-Tile Mahjong free and ad-free: pure SVG tiles, exact shanten/ukeire evaluation, Lv.1–6 AI, pass-and-play, zero-trust SRA P2P, and offline HTML.">
+  <meta property="og:description" content="Play Taiwan 16-Tile Mahjong free and ad-free: pure SVG tiles, exact shanten/ukeire evaluation, Lv.1–6 AI, pass-and-play, SRA-verified P2P, and offline HTML.">
   <title>Taiwan 16-Tile Mahjong</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
@@ -36,7 +36,7 @@
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Taiwan 16-Tile Mahjong</h1>
         <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v002 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -128,11 +128,18 @@
           <!-- Compact Claim / Action Banner -->
           <div id="puzzleBanner" class="puzzle-banner" hidden>
             <span id="puzzleTitle"></span>
-            <button id="puzzleHintBtn" type="button" class="mini-btn" data-text="hint">Hint</button>
+            <div class="head-actions">
+              <button id="puzzleHintBtn" type="button" class="mini-btn" data-text="hint">Hint</button>
+              <button id="puzzleNextBtn" type="button" class="mini-btn" data-text="nextPuzzle">Next Puzzle</button>
+            </div>
           </div>
 
           <div id="claimBar" class="claim-bar" hidden role="region" aria-label="Claim actions"></div>
           <div id="chiPicker" class="chi-picker" hidden></div>
+          <div id="reviewBar" class="review-bar" hidden>
+            <button id="reviewShowResultBtn" type="button" class="act-btn" data-text="showResult">Show Result</button>
+            <button id="reviewNextHandBtn" type="button" class="act-btn primary" data-text="nextHand">Next Hand</button>
+          </div>
 
           <!-- Quick Mobile Toolbar inside table bottom so Undo/New/Mode/Eval are always reachable -->
           <div class="mobile-quick-bar">
@@ -167,8 +174,6 @@
               <button id="zimoBtn" type="button" class="act-btn win-btn" hidden data-text="zimo">Self-Draw</button>
               <button id="kongSelfBtn" type="button" class="act-btn" hidden data-text="kong">Kong</button>
               <button id="miguiBtn" type="button" class="act-btn" hidden data-text="migui">Ready</button>
-              <button id="hintBtn" type="button" class="act-btn" data-text="hint">Hint</button>
-              <button id="clearSelBtn" type="button" class="act-btn subtle" data-text="deselect">Clear</button>
             </div>
           </div>
 
@@ -288,6 +293,16 @@
     </div>
   </dialog>
 
+  <!-- New Game Confirmation Dialog (R099 anti-misclick) -->
+  <dialog id="confirmNewDialog" class="modal-dialog" aria-labelledby="confirmNewTitle">
+    <h2 id="confirmNewTitle" data-text="confirmNewTitle">Start a new game?</h2>
+    <p id="confirmNewDesc" data-text="confirmNewDesc">The current hand is in progress. Starting a new game resets the table and dealer streak.</p>
+    <div class="modal-actions">
+      <button id="confirmNewOkBtn" type="button" class="act-btn primary" data-text="confirmNewOk">Start New</button>
+      <button id="confirmNewCancelBtn" type="button" class="act-btn" data-close="confirmNewDialog" data-text="cancel">Cancel</button>
+    </div>
+  </dialog>
+
   <!-- Mode / Rules / P2P Dialog -->
   <dialog id="modeDialog" class="modal-dialog wide" aria-labelledby="modeDialogTitle">
     <div class="dialog-head">
@@ -301,9 +316,10 @@
           <button type="button" class="seg-btn active" data-mode="solo" data-text="modeSolo">Solo vs AI</button>
           <button type="button" class="seg-btn" data-mode="local" data-text="modeLocal">Pass &amp; Play</button>
           <button type="button" class="seg-btn" data-mode="p2p" data-text="modeP2P">Online P2P</button>
+          <button type="button" class="seg-btn" data-mode="puzzle" data-text="modePuzzle">Puzzles</button>
         </div>
         <div id="seatConfigBox" class="seat-config-box"></div>
-        <div class="field-row">
+        <div id="assistPolicyRow" class="field-row">
           <label for="assistPolicySelect" data-text="assistPolicy">Computer assist</label>
           <select id="assistPolicySelect" class="ctrl-select">
             <option value="off" data-text="assistOff">Off</option>
@@ -311,8 +327,11 @@
             <option value="seat0" data-text="assistSeat0">Seat 1 only</option>
           </select>
         </div>
+        <div id="modePuzzleBox" class="mode-puzzle-box" hidden>
+          <div id="modePuzzleList" class="puzzle-list"></div>
+        </div>
         <div id="p2pLobbyBox" class="p2p-box" hidden>
-          <p class="hint-note" data-text="p2pCryptoNote">Zero-trust 144-tile Mental Poker (SRA) wall. Simultaneous claim arbitration keeps undeclared hands private.</p>
+          <p class="hint-note" data-text="p2pCryptoNote">257-bit SRA cryptographic wall (host-dealt with post-hand key verification). Simultaneous claim arbitration keeps undeclared hands private.</p>
           <div class="p2p-row">
             <button id="createRoomBtn" type="button" class="act-btn primary" data-text="createRoom">Create Room</button>
             <input id="joinRoomInput" class="text-input room-input" type="text" maxlength="4" placeholder="ABCD" aria-label="Room code">
@@ -506,7 +525,7 @@
       <footer class="help-footer">
         <p data-text="author"></p>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=taiwan-mahjong&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
+        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=taiwan-mahjong&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
         <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
       </footer>
     </div>
