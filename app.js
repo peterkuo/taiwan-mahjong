@@ -202,6 +202,10 @@
       lvSel.value = String(prefs.aiLevel);
     }
 
+    const resDismiss = $('resultDismissBtn');
+    if (resDismiss) resDismiss.setAttribute('aria-label', t('close'));
+    document.querySelectorAll('.dialog-close').forEach(btn => btn.setAttribute('aria-label', t('close')));
+
     renderModeBadge();
     renderAll();
   }
@@ -221,14 +225,24 @@
     }
   }
 
+  function seatCompassName(seat) {
+    const sw = state ? (seat - state.dealerSeat + 4) % 4 : (seat % 4);
+    return t(['compassEast', 'compassSouth', 'compassWest', 'compassNorth'][sw]);
+  }
+
   function seatDisplayName(seat) {
+    const compass = seatCompassName(seat);
     if (playMode === 'p2p') {
-      if (p2pRole === 'spectator') return t('seatLabel', { n: seat + 1 });
-      if (seat === p2pSeat) return t('you');
-      return t('seatLabel', { n: seat + 1 });
+      if (p2pRole === 'spectator') return compass;
+      if (seat === p2pSeat) return t('seatYouFmt', { wind: compass });
+      return compass;
     }
-    if (playMode === 'local') return t('seatLabel', { n: seat + 1 });
-    return [t('you'), t('west'), t('north'), t('east')][seat];
+    if (playMode === 'local') {
+      if (seat === viewingSeat && isHumanSeat(seat)) return t('seatYouFmt', { wind: compass });
+      return t('seatCompassNumFmt', { wind: compass, n: seat + 1 });
+    }
+    if (seat === 0) return t('seatYouFmt', { wind: compass });
+    return compass;
   }
 
   function isHumanSeat(seat) {
@@ -450,6 +464,7 @@
       // Render river discards
       const rEl = $('river' + rel);
       if (rEl) {
+        rEl.setAttribute('aria-label', seatDisplayName(seat));
         rEl.innerHTML = pl.discards.map((d, idx) => {
           const dt = T.tileType(d.uid);
           const isLast = state.lastDiscard && state.lastDiscard.seat === seat && idx === pl.discards.length - 1 && !state.lastDiscard.isKakan;
@@ -814,6 +829,8 @@
     $('mEvalBtn').setAttribute('aria-pressed', String(active));
     const pill = $('evalStatusTag');
     pill.classList.toggle('on', active);
+    pill.setAttribute('aria-pressed', String(active));
+    pill.disabled = !allowed;
     pill.textContent = !allowed ? t('evalLocked') : active ? t('evalOn') : t('evalOff');
 
     const body = $('evalBody');
@@ -1174,6 +1191,10 @@
     miguiArmed = false;
     lastCommittedScoreKey = null;
     resultMinimized = false;
+    const resDismiss = $('resultDismissBtn');
+    if (resDismiss) resDismiss.setAttribute('aria-label', t('close'));
+    document.querySelectorAll('.dialog-close').forEach(btn => btn.setAttribute('aria-label', t('close')));
+
     renderModeBadge();
     renderAll();
   }
@@ -1332,6 +1353,10 @@
     if (opts.isHost) {
       startNewHand({ rules: prefs.rules, useCrypto: true });
     }
+    const resDismiss = $('resultDismissBtn');
+    if (resDismiss) resDismiss.setAttribute('aria-label', t('close'));
+    document.querySelectorAll('.dialog-close').forEach(btn => btn.setAttribute('aria-label', t('close')));
+
     renderModeBadge();
     renderAll();
   }
@@ -1619,6 +1644,8 @@
     $('mRedoBtn').addEventListener('click', handleRedo);
     $('evalToggleBtn').addEventListener('click', toggleEval);
     $('mEvalBtn').addEventListener('click', toggleEval);
+    const evalPillBtn = $('evalStatusTag');
+    if (evalPillBtn) evalPillBtn.addEventListener('click', toggleEval);
     $('newRoundBtn').addEventListener('click', requestNewRound);
     $('mNewBtn').addEventListener('click', requestNewRound);
     const confirmNewOk = $('confirmNewOkBtn');
@@ -1630,6 +1657,13 @@
       });
     }
     $('resultNextBtn').addEventListener('click', startNextHandFromResult);
+    const resDismiss = $('resultDismissBtn');
+    if (resDismiss) {
+      resDismiss.addEventListener('click', () => {
+        resultMinimized = true;
+        renderRoundResult();
+      });
+    }
     const revNext = $('reviewNextHandBtn');
     if (revNext) revNext.addEventListener('click', startNextHandFromResult);
     const revShow = $('reviewShowResultBtn');

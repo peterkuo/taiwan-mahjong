@@ -172,12 +172,12 @@ button, select, input, textarea { font: inherit; color: inherit; }
 }
 .icon-btn:hover { background: var(--surface-2); }
 
-/* Workspace: Desktop Dual-Pane */
+/* Workspace: Desktop Dual-Pane Base Container */
 .workspace {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 2.05fr) minmax(305px, 1fr);
+  grid-template-columns: minmax(0, 2.05fr) minmax(308px, 344px);
   gap: 10px;
   padding: 8px 10px 10px;
   overflow: hidden;
@@ -284,7 +284,7 @@ html[data-felt="linen"] .table-chip-btn[aria-pressed="true"] { color: #1f4d35; b
   background: rgba(255, 255, 255, 0.16);
   font-size: 0.7rem;
 }
-.seat-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 68px; }
+.seat-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
 .seat-role { font-size: 0.65rem; color: var(--felt-muted); white-space: nowrap; }
 .seat-dealer {
   font-size: 0.64rem;
@@ -339,7 +339,7 @@ html[data-felt="linen"] .table-chip-btn[aria-pressed="true"] { color: #1f4d35; b
   border-radius: 3px;
   z-index: 2;
 }
-.mj-svg { display: block; width: 100%; height: 100%; }
+.mj-svg { display: block; width: 100%; height: 100%; pointer-events: none; }
 
 /* Middle Table Area + 4 Rivers */
 .table-mid {
@@ -581,6 +581,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   height: 8px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.9);
+  pointer-events: none;
 }
 .risk-dot.safe { background: #38a169; }
 .risk-dot.low { background: #68d391; }
@@ -790,8 +791,24 @@ html[data-felt="linen"] .table-felt .act-btn.primary { background: #2c4e41; colo
 .log-seat { font-weight: 700; margin-right: 4px; }
 
 /* Evaluation Panel */
-.status-pill { font-size: 0.68rem; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
-.status-pill.on { background: #d8ebe0; color: #1f4d35; }
+.status-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  min-height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.status-pill:hover:not(:disabled) { border-color: var(--accent); color: var(--ink); }
+.status-pill.on { background: #d8ebe0; border-color: #8ab89d; color: #1f4d35; }
+.status-pill:disabled { opacity: 0.55; cursor: not-allowed; }
 .eval-body { font-size: 0.78rem; display: flex; flex-direction: column; gap: 6px; }
 .eval-empty { margin: 0; color: var(--muted); }
 .eval-summary {
@@ -840,6 +857,7 @@ html[data-felt="linen"] .table-felt .act-btn.primary { background: #2c4e41; colo
   background: rgba(18, 28, 24, 0.78);
 }
 .result-card {
+  position: relative;
   width: 100%;
   max-width: 680px;
   max-height: 92%;
@@ -853,7 +871,18 @@ html[data-felt="linen"] .table-felt .act-btn.primary { background: #2c4e41; colo
   flex-direction: column;
   gap: 8px;
 }
-.result-title { margin: 0; font-size: 1.15rem; text-align: center; }
+.result-close-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  font-size: 1.05rem;
+}
+html[dir="rtl"] .result-close-btn { right: auto; left: 10px; }
+.result-title { margin: 0; padding: 0 36px; font-size: 1.15rem; text-align: center; }
 .result-sub { margin: 0; font-size: 0.85rem; color: var(--muted); text-align: center; }
 .result-crypto { font-size: 0.74rem; padding: 4px 8px; border-radius: 8px; background: #e6f2ea; color: #1f4d35; text-align: center; }
 .result-breakdown { display: flex; flex-direction: column; gap: 6px; }
@@ -1003,6 +1032,61 @@ html[data-felt="linen"] .table-felt .act-btn.primary { background: #2c4e41; colo
   text-align: center;
 }
 
+/* Desktop >= 960px: Left 100% full-height felt table, topbar tucked cleanly at top of right sidebar */
+@media (min-width: 960px) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(308px, 344px);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) 8px 8px;
+  }
+  .workspace { display: contents; }
+  .pane-table { grid-column: 1; grid-row: 1 / 3; min-height: 0; }
+  .topbar {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 4px 2px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .top-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .lang-select { flex: 1 1 auto; }
+  .pane-side {
+    grid-column: 2;
+    grid-row: 2;
+    padding-top: 8px;
+  }
+  .table-felt { padding: 10px 12px; gap: 6px; }
+  .table-mid { grid-template-columns: minmax(90px, 134px) minmax(0, 1fr) minmax(90px, 134px); gap: 8px; }
+  .seat-name { max-width: none; }
+  .seat-backs.vertical { max-width: 118px; gap: 2px; }
+  .mj-mini-back { width: 15px; height: 20px; }
+  .mj-tile-sm { width: clamp(22px, 1.9vw, 29px); height: auto; aspect-ratio: 3 / 4; }
+  .river-tile { width: clamp(26px, 2.3vw, 35px); height: auto; aspect-ratio: 3 / 4; }
+  .river-left, .river-right { max-height: 240px; }
+  .compass-hub { min-width: 112px; max-width: 156px; padding: 10px 12px; gap: 4px; }
+  .compass-wind { font-size: 1.4rem; }
+  .player-hand { min-height: 78px; padding: 14px 4px 4px; }
+  .hand-row { gap: 3px; }
+  .tile-btn {
+    width: clamp(32px, 4.15vw, 58px);
+    height: auto;
+    aspect-ratio: 44 / 59;
+    flex: 0 1 58px;
+    max-height: 78px;
+  }
+}
+
 /* Mobile Bottom 4 Tabs (hidden on desktop) */
 .mobile-tabs { display: none; }
 
@@ -1043,7 +1127,8 @@ html[data-felt="linen"] .table-felt .act-btn.primary { background: #2c4e41; colo
 
   .table-felt { padding: 5px 5px 6px; border-radius: 10px; gap: 3px; }
   .seat-chip { padding: 1px 6px; gap: 4px; font-size: 0.68rem; }
-  .seat-name { max-width: 48px; }
+  .seat-name { max-width: 112px; }
+  .seat-side .seat-name { max-width: 48px; }
   .seat-role { display: none; }
   .table-mid { grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 3px; }
   .seat-backs.vertical { max-width: 52px; }
@@ -1164,7 +1249,7 @@ html[data-felt="linen"] .table-felt .act-btn.primary { background: #2c4e41; colo
           <div id="seat2" class="seat seat-top" data-seat="2">
             <div class="seat-chip">
               <span class="seat-wind" id="seat2Wind">W</span>
-              <span class="seat-name" id="seat2Name">North</span>
+              <span class="seat-name" id="seat2Name">West</span>
               <span class="seat-role" id="seat2Role">AI</span>
               <span class="seat-dealer" id="seat2Dealer" hidden></span>
               <span class="seat-score" id="seat2Score" dir="ltr">0</span>
@@ -1181,7 +1266,7 @@ html[data-felt="linen"] .table-felt .act-btn.primary { background: #2c4e41; colo
             <div id="seat1" class="seat seat-side seat-left" data-seat="1">
               <div class="seat-chip">
                 <span class="seat-wind" id="seat1Wind">S</span>
-                <span class="seat-name" id="seat1Name">West</span>
+                <span class="seat-name" id="seat1Name">South</span>
                 <span class="seat-role" id="seat1Role">AI</span>
                 <span class="seat-dealer" id="seat1Dealer" hidden></span>
                 <span class="seat-score" id="seat1Score" dir="ltr">0</span>
@@ -1193,24 +1278,24 @@ html[data-felt="linen"] .table-felt .act-btn.primary { background: #2c4e41; colo
 
             <!-- Four-River Center Arena -->
             <div class="center-arena">
-              <div id="river2" class="river river-top" data-river-seat="2" aria-label="North discards"></div>
+              <div id="river2" class="river river-top" data-river-seat="2" aria-label="West discards"></div>
               <div class="river-mid-row">
-                <div id="river1" class="river river-left" data-river-seat="1" aria-label="West discards"></div>
+                <div id="river1" class="river river-left" data-river-seat="1" aria-label="South discards"></div>
                 <div class="compass-hub">
                   <div id="compassWind" class="compass-wind">東</div>
                   <div id="compassWall" class="compass-wall" dir="ltr">63</div>
                   <div id="compassStreak" class="compass-streak" hidden></div>
                   <div id="turnBanner" class="turn-banner" role="status" aria-live="polite">Your turn</div>
                 </div>
-                <div id="river3" class="river river-right" data-river-seat="3" aria-label="East discards"></div>
+                <div id="river3" class="river river-right" data-river-seat="3" aria-label="North discards"></div>
               </div>
-              <div id="river0" class="river river-bottom" data-river-seat="0" aria-label="Your discards"></div>
+              <div id="river0" class="river river-bottom" data-river-seat="0" aria-label="East (You) discards"></div>
             </div>
 
             <div id="seat3" class="seat seat-side seat-right" data-seat="3">
               <div class="seat-chip">
                 <span class="seat-wind" id="seat3Wind">N</span>
-                <span class="seat-name" id="seat3Name">East</span>
+                <span class="seat-name" id="seat3Name">North</span>
                 <span class="seat-role" id="seat3Role">AI</span>
                 <span class="seat-dealer" id="seat3Dealer" hidden></span>
                 <span class="seat-score" id="seat3Score" dir="ltr">0</span>
@@ -1251,7 +1336,7 @@ html[data-felt="linen"] .table-felt .act-btn.primary { background: #2c4e41; colo
             <div id="seat0" class="self-meta">
               <div class="seat-chip self-chip">
                 <span class="seat-wind" id="seat0Wind">E</span>
-                <span class="seat-name" id="seat0Name">You</span>
+                <span class="seat-name" id="seat0Name">East (You)</span>
                 <span class="seat-role" id="seat0Role">Human</span>
                 <span class="seat-dealer" id="seat0Dealer" hidden></span>
                 <span class="seat-score" id="seat0Score" dir="ltr">0</span>
@@ -1276,6 +1361,7 @@ html[data-felt="linen"] .table-felt .act-btn.primary { background: #2c4e41; colo
           <!-- End-of-Round Showdown Overlay -->
           <div id="roundResult" class="round-result" hidden>
             <div class="result-card">
+              <button id="resultDismissBtn" type="button" class="icon-btn result-close-btn" aria-label="Close">×</button>
               <h2 id="resultHeadline" class="result-title">Round Complete</h2>
               <p id="resultSub" class="result-sub"></p>
               <div id="resultCrypto" class="result-crypto" hidden></div>
@@ -1352,7 +1438,7 @@ html[data-felt="linen"] .table-felt .act-btn.primary { background: #2c4e41; colo
         <section class="side-card panel-eval" aria-label="Evaluation">
           <div class="card-head">
             <h2 data-text="evalTitle">◎ Evaluation</h2>
-            <span id="evalStatusTag" class="status-pill">Off</span>
+            <button id="evalStatusTag" type="button" class="status-pill" aria-pressed="false" data-text="evalOff">Off</button>
           </div>
           <div id="evalBody" class="eval-body">
             <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” to inspect shanten, effective draws (ukeire), deal-in risk, and recommended discards.</p>
@@ -1723,9 +1809,16 @@ const messages = {
     "tabRecord": "Record",
     "tabEval": "Eval",
     "you": "You",
+    "south": "South",
     "west": "West",
     "north": "North",
     "east": "East",
+    "compassEast": "East",
+    "compassSouth": "South",
+    "compassWest": "West",
+    "compassNorth": "North",
+    "seatYouFmt": "{wind} (You)",
+    "seatCompassNumFmt": "{wind} #{n}",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -1988,9 +2081,16 @@ const messages = {
     "tabRecord": "紀錄",
     "tabEval": "評估",
     "you": "你",
+    "south": "南家",
     "west": "西家",
-    "north": "對家",
+    "north": "北家",
     "east": "東家",
+    "compassEast": "東家",
+    "compassSouth": "南家",
+    "compassWest": "西家",
+    "compassNorth": "北家",
+    "seatYouFmt": "{wind}（你）",
+    "seatCompassNumFmt": "{wind} #{n}",
     "seatLabel": "座位 {n}",
     "human": "真人",
     "ai": "電腦",
@@ -2191,7 +2291,9 @@ const messages = {
       nextHand: "下一局", modeMenu: "☰ 模式", scoreboard: "计分板", resetScores: "归零",
       trackerTitle: "34 种牌记牌", moveRecord: "牌谱记录", recordIO: "导出／还原", puzzles: "何切题库",
       evalTitle: "◎ 评估", tabTable: "牌桌", tabTracker: "记牌", tabRecord: "记录", tabEval: "评估",
-      you: "你", west: "西家", north: "对家", east: "东家", dealerMark: "庄",
+      you: "你", south: "南家", west: "西家", north: "北家", east: "东家",
+      compassEast: "东家", compassSouth: "南家", compassWest: "西家", compassNorth: "北家",
+      seatYouFmt: "{wind}（你）", seatCompassNumFmt: "{wind} #{n}", dealerMark: "庄",
       yourTurn: "轮到你", roundComplete: "本局结束", drawGame: "流局（铁八墩）",
       showResult: "查看结算", nextPuzzle: "下一题",
       confirmNewTitle: "确定重新开局？", confirmNewDesc: "当前牌局仍在进行中，重新开局会清除本局进度与连庄记录。", confirmNewOk: "确定新局",
@@ -2213,7 +2315,9 @@ const messages = {
       nextHand: "次局", modeMenu: "☰ モード", scoreboard: "スコア", resetScores: "リセット",
       trackerTitle: "34種牌トラッカー", moveRecord: "牌譜", recordIO: "保存／読込", puzzles: "何切る",
       evalTitle: "◎ 評価", tabTable: "卓", tabTracker: "残り牌", tabRecord: "記録", tabEval: "評価",
-      you: "あなた", west: "西", north: "北", east: "東", yourTurn: "あなたの手番",
+      you: "あなた", south: "南", west: "西", north: "北", east: "東",
+      compassEast: "東家", compassSouth: "南家", compassWest: "西家", compassNorth: "北家",
+      seatYouFmt: "{wind}（あなた）", seatCompassNumFmt: "{wind} #{n}", yourTurn: "あなたの手番",
       roundComplete: "局終了", drawGame: "流局", feedbackLink: "不具合・要望を送る",
       moreApps: "TaiOne の他のアプリを見る ↗", checkUpdate: "更新を確認してインストール",
       download: "オフライン HTML を保存", fixedVersion: "この HTML はオンラインでも自動更新されません。"
@@ -2225,7 +2329,9 @@ const messages = {
       pass: "패스", hint: "힌트", deselect: "해제", undo: "↶ 무르기", forward: "↷ 앞으로",
       evalBtn: "◎ 평가", newRound: "↺ 새 판", modeMenu: "☰ 모드", scoreboard: "점수판",
       resetScores: "초기화", tabTable: "테이블", tabTracker: "패 추적", tabRecord: "기록", tabEval: "평가",
-      you: "나", yourTurn: "내 차례", roundComplete: "판 종료", feedbackLink: "문제/제안 보내기",
+      you: "나", south: "남", west: "서", north: "북", east: "동",
+      compassEast: "동", compassSouth: "남", compassWest: "서", compassNorth: "북",
+      seatYouFmt: "{wind} (나)", seatCompassNumFmt: "{wind} #{n}", yourTurn: "내 차례", roundComplete: "판 종료", feedbackLink: "문제/제안 보내기",
       moreApps: "TaiOne의 다른 앱 보기 ↗", checkUpdate: "업데이트 확인 및 설치",
       download: "오프라인 HTML 다운로드", fixedVersion: "이 HTML 파일은 온라인에서도 자동 업데이트되지 않습니다."
     },
@@ -2235,6 +2341,9 @@ const messages = {
       discard: "Descartar", pass: "Pasar", hint: "Pista", undo: "↶ Deshacer", forward: "↷ Avanzar",
       evalBtn: "◎ Eval", newRound: "↺ Nueva", modeMenu: "☰ Modo", scoreboard: "Marcador",
       tabTable: "Mesa", tabTracker: "Fichas", tabRecord: "Registro", tabEval: "Eval",
+      east: "Este", south: "Sur", west: "Oeste", north: "Norte",
+      compassEast: "Este", compassSouth: "Sur", compassWest: "Oeste", compassNorth: "Norte",
+      seatYouFmt: "{wind} (Tú)", seatCompassNumFmt: "{wind} #{n}",
       feedbackLink: "Informar problema o sugerencia", moreApps: "Otras apps de TaiOne ↗",
       checkUpdate: "Buscar actualizaciones e instalar", download: "Descargar HTML sin conexión",
       fixedVersion: "Este archivo HTML nunca se actualiza automáticamente, incluso en línea."
@@ -2245,6 +2354,9 @@ const messages = {
       discard: "Descartar", pass: "Passar", hint: "Dica", undo: "↶ Desfazer", forward: "↷ Avançar",
       evalBtn: "◎ Eval", newRound: "↺ Nova", modeMenu: "☰ Modo", scoreboard: "Placar",
       tabTable: "Mesa", tabTracker: "Peças", tabRecord: "Registro", tabEval: "Eval",
+      east: "Leste", south: "Sul", west: "Oeste", north: "Norte",
+      compassEast: "Leste", compassSouth: "Sul", compassWest: "Oeste", compassNorth: "Norte",
+      seatYouFmt: "{wind} (Você)", seatCompassNumFmt: "{wind} #{n}",
       feedbackLink: "Relatar problema ou sugestão", moreApps: "Outros apps da TaiOne ↗",
       checkUpdate: "Verificar atualizações e instalar", download: "Baixar HTML offline",
       fixedVersion: "Este arquivo HTML nunca se atualiza sozinho, mesmo online."
@@ -2255,6 +2367,9 @@ const messages = {
       discard: "Défausser", pass: "Passer", hint: "Indice", undo: "↶ Annuler", forward: "↷ Avancer",
       evalBtn: "◎ Éval", newRound: "↺ Nouveau", modeMenu: "☰ Mode", scoreboard: "Score",
       tabTable: "Table", tabTracker: "Tuiles", tabRecord: "Historique", tabEval: "Éval",
+      east: "Est", south: "Sud", west: "Ouest", north: "Nord",
+      compassEast: "Est", compassSouth: "Sud", compassWest: "Ouest", compassNorth: "Nord",
+      seatYouFmt: "{wind} (Vous)", seatCompassNumFmt: "{wind} #{n}",
       feedbackLink: "Signaler un problème / suggestion", moreApps: "Autres applis TaiOne ↗",
       checkUpdate: "Vérifier et installer la mise à jour", download: "Télécharger le HTML hors ligne",
       fixedVersion: "Ce fichier HTML ne se met jamais à jour automatiquement, même en ligne."
@@ -2265,6 +2380,9 @@ const messages = {
       discard: "Abwerfen", pass: "Passen", hint: "Hinweis", undo: "↶ Zurück", forward: "↷ Vorwärts",
       evalBtn: "◎ Bewertung", newRound: "↺ Neu", modeMenu: "☰ Modus", scoreboard: "Punktestand",
       tabTable: "Tisch", tabTracker: "Zähler", tabRecord: "Protokoll", tabEval: "Bewertung",
+      east: "Ost", south: "Süd", west: "West", north: "Nord",
+      compassEast: "Ost", compassSouth: "Süd", compassWest: "West", compassNorth: "Nord",
+      seatYouFmt: "{wind} (Du)", seatCompassNumFmt: "{wind} #{n}",
       feedbackLink: "Problem oder Vorschlag melden", moreApps: "Weitere Apps von TaiOne ↗",
       checkUpdate: "Nach Updates suchen und installieren", download: "Offline-HTML herunterladen",
       fixedVersion: "Diese HTML-Datei aktualisiert sich auch online niemals selbst."
@@ -2275,6 +2393,9 @@ const messages = {
       discard: "Scarta", pass: "Passa", hint: "Suggerimento", undo: "↶ Annulla", forward: "↷ Avanti",
       evalBtn: "◎ Valuta", newRound: "↺ Nuova", modeMenu: "☰ Modalità", scoreboard: "Punteggi",
       tabTable: "Tavolo", tabTracker: "Tessere", tabRecord: "Registro", tabEval: "Valuta",
+      east: "Est", south: "Sud", west: "Ovest", north: "Nord",
+      compassEast: "Est", compassSouth: "Sud", compassWest: "Ovest", compassNorth: "Nord",
+      seatYouFmt: "{wind} (Tu)", seatCompassNumFmt: "{wind} #{n}",
       feedbackLink: "Segnala problema o suggerimento", moreApps: "Altre app di TaiOne ↗",
       checkUpdate: "Verifica e installa aggiornamenti", download: "Scarica HTML offline",
       fixedVersion: "Questo file HTML non si aggiorna mai automaticamente, nemmeno online."
@@ -2285,6 +2406,9 @@ const messages = {
       discard: "Сброс", pass: "Пас", hint: "Подсказка", undo: "↶ Назад", forward: "↷ Вперёд",
       evalBtn: "◎ Оценка", newRound: "↺ Новая", modeMenu: "☰ Режим", scoreboard: "Счёт",
       tabTable: "Стол", tabTracker: "Кости", tabRecord: "Запись", tabEval: "Оценка",
+      east: "Восток", south: "Юг", west: "Запад", north: "Север",
+      compassEast: "Восток", compassSouth: "Юг", compassWest: "Запад", compassNorth: "Север",
+      seatYouFmt: "{wind} (Вы)", seatCompassNumFmt: "{wind} #{n}",
       feedbackLink: "Сообщить о проблеме / идее", moreApps: "Другие приложения TaiOne ↗",
       checkUpdate: "Проверить обновления и установить", download: "Скачать офлайн HTML",
       fixedVersion: "Этот HTML-файл никогда не обновляется сам, даже в сети."
@@ -2295,6 +2419,9 @@ const messages = {
       discard: "Taş At", pass: "Pas", hint: "İpucu", undo: "↶ Geri Al", forward: "↷ İleri",
       evalBtn: "◎ Analiz", newRound: "↺ Yeni", modeMenu: "☰ Mod", scoreboard: "Skor",
       tabTable: "Masa", tabTracker: "Taşlar", tabRecord: "Kayıt", tabEval: "Analiz",
+      east: "Doğu", south: "Güney", west: "Batı", north: "Kuzey",
+      compassEast: "Doğu", compassSouth: "Güney", compassWest: "Batı", compassNorth: "Kuzey",
+      seatYouFmt: "{wind} (Sen)", seatCompassNumFmt: "{wind} #{n}",
       feedbackLink: "Sorun veya öneri bildir", moreApps: "TaiOne uygulamalarını keşfet ↗",
       checkUpdate: "Güncellemeleri kontrol et ve yükle", download: "Çevrimdışı HTML indir",
       fixedVersion: "Bu HTML dosyası çevrimiçi olsa bile kendini güncellemez."
@@ -2305,6 +2432,9 @@ const messages = {
       discard: "رمي", pass: "تخطي", hint: "تلميح", undo: "↶ تراجع", forward: "↷ للأمام",
       evalBtn: "◎ تقييم", newRound: "↺ جديد", modeMenu: "☰ الوضع", scoreboard: "النتائج",
       tabTable: "الطاولة", tabTracker: "القطع", tabRecord: "السجل", tabEval: "تقييم",
+      east: "شرق", south: "جنوب", west: "غرب", north: "شمال",
+      compassEast: "شرق", compassSouth: "جنوب", compassWest: "غرب", compassNorth: "شمال",
+      seatYouFmt: "{wind} (أنت)", seatCompassNumFmt: "{wind} #{n}",
       feedbackLink: "الإبلاغ عن مشكلة أو اقتراح", moreApps: "تطبيقات TaiOne الأخرى ↗",
       checkUpdate: "التحقق من التحديثات والتثبيت", download: "تنزيل ملف HTML دون اتصال",
       fixedVersion: "لا يُحدَّث ملف HTML هذا تلقائيًا حتى عند الاتصال بالإنترنت."
@@ -2314,6 +2444,9 @@ const messages = {
       appTitle: "ताइवान 16-टाइल माहजोंग", share: "साझा करें", discard: "फेंकें", pass: "पास",
       hint: "संकेत", undo: "↶ पूर्ववत", forward: "↷ आगे", evalBtn: "◎ मूल्यांकन",
       tabTable: "मेज़", tabTracker: "टाइल", tabRecord: "रिकॉर्ड", tabEval: "मूल्यांकन",
+      east: "पूर्व", south: "दक्षिण", west: "पश्चिम", north: "उत्तर",
+      compassEast: "पूर्व", compassSouth: "दक्षिण", compassWest: "पश्चिम", compassNorth: "उत्तर",
+      seatYouFmt: "{wind} (आप)", seatCompassNumFmt: "{wind} #{n}",
       feedbackLink: "समस्या या सुझाव भेजें", moreApps: "TaiOne के अन्य ऐप देखें ↗",
       checkUpdate: "अपडेट जांचें और इंस्टॉल करें", download: "ऑफ़लाइन HTML डाउनलोड करें",
       fixedVersion: "यह HTML फ़ाइल ऑनलाइन रहने पर भी स्वतः अपडेट नहीं होती।"
@@ -2323,6 +2456,9 @@ const messages = {
       appTitle: "তাইওয়ান ১৬-টাইল মাহজং", share: "শেয়ার", discard: "ফেলুন", pass: "পাস",
       hint: "ইঙ্গিত", undo: "↶ পূর্বাবস্থায়", forward: "↷ সামনে", evalBtn: "◎ মূল্যায়ন",
       tabTable: "টেবিল", tabTracker: "টাইল", tabRecord: "রেকর্ড", tabEval: "মূল্যায়ন",
+      east: "পূর্ব", south: "দক্ষিণ", west: "পশ্চিম", north: "উত্তর",
+      compassEast: "পূর্ব", compassSouth: "দক্ষিণ", compassWest: "পশ্চিম", compassNorth: "উত্তর",
+      seatYouFmt: "{wind} (আপনি)", seatCompassNumFmt: "{wind} #{n}",
       feedbackLink: "সমস্যা বা পরামর্শ জানান", moreApps: "TaiOne-এর অন্যান্য অ্যাপ দেখুন ↗",
       checkUpdate: "আপডেট যাচাই ও ইনস্টল করুন", download: "অফলাইন HTML ডাউনলোড করুন",
       fixedVersion: "এই HTML ফাইলটি অনলাইনে থাকলেও নিজে থেকে আপডেট হয় না।"
@@ -2332,6 +2468,9 @@ const messages = {
       appTitle: "Mahjong Taiwan (16 Ubin)", share: "Bagikan", discard: "Buang", pass: "Lewat",
       hint: "Petunjuk", undo: "↶ Batal", forward: "↷ Maju", evalBtn: "◎ Eval",
       tabTable: "Meja", tabTracker: "Ubin", tabRecord: "Riwayat", tabEval: "Eval",
+      east: "Timur", south: "Selatan", west: "Barat", north: "Utara",
+      compassEast: "Timur", compassSouth: "Selatan", compassWest: "Barat", compassNorth: "Utara",
+      seatYouFmt: "{wind} (Anda)", seatCompassNumFmt: "{wind} #{n}",
       feedbackLink: "Laporkan masalah / saran", moreApps: "Aplikasi TaiOne lainnya ↗",
       checkUpdate: "Periksa pembaruan dan pasang", download: "Unduh HTML luring",
       fixedVersion: "Berkas HTML ini tidak pernah memperbarui dirinya sendiri meskipun daring."
@@ -2341,6 +2480,9 @@ const messages = {
       appTitle: "Mạt chược Đài Loan (16 quân)", share: "Chia sẻ", discard: "Đánh", pass: "Bỏ qua",
       hint: "Gợi ý", undo: "↶ Hoàn tác", forward: "↷ Tiến tới", evalBtn: "◎ Đánh giá",
       tabTable: "Bàn", tabTracker: "Quân", tabRecord: "Lịch sử", tabEval: "Đánh giá",
+      east: "Đông", south: "Nam", west: "Tây", north: "Bắc",
+      compassEast: "Đông", compassSouth: "Nam", compassWest: "Tây", compassNorth: "Bắc",
+      seatYouFmt: "{wind} (Bạn)", seatCompassNumFmt: "{wind} #{n}",
       feedbackLink: "Báo lỗi / góp ý", moreApps: "Ứng dụng khác của TaiOne ↗",
       checkUpdate: "Kiểm tra và cài bản cập nhật", download: "Tải HTML ngoại tuyến",
       fixedVersion: "Tệp HTML này không bao giờ tự cập nhật ngay cả khi trực tuyến."
@@ -2350,6 +2492,9 @@ const messages = {
       appTitle: "ไพ่นกกระจอกไต้หวัน (16 ใบ)", share: "แชร์", discard: "ทิ้งไพ่", pass: "ผ่าน",
       hint: "คำแนะนำ", undo: "↶ ย้อนกลับ", forward: "↷ ถัดไป", evalBtn: "◎ ประเมิน",
       tabTable: "โต๊ะ", tabTracker: "ติดตามไพ่", tabRecord: "บันทึก", tabEval: "ประเมิน",
+      east: "ตะวันออก", south: "ใต้", west: "ตะวันตก", north: "เหนือ",
+      compassEast: "ตะวันออก", compassSouth: "ใต้", compassWest: "ตะวันตก", compassNorth: "เหนือ",
+      seatYouFmt: "{wind} (คุณ)", seatCompassNumFmt: "{wind} #{n}",
       feedbackLink: "แจ้งปัญหาหรือข้อเสนอแนะ", moreApps: "แอปอื่นของ TaiOne ↗",
       checkUpdate: "ตรวจสอบและติดตั้งอัปเดต", download: "ดาวน์โหลด HTML ออฟไลน์",
       fixedVersion: "ไฟล์ HTML นี้จะไม่อัปเดตเองแม้เชื่อมต่ออินเทอร์เน็ต"
@@ -6185,6 +6330,10 @@ if (typeof module !== 'undefined' && module.exports) {
       lvSel.value = String(prefs.aiLevel);
     }
 
+    const resDismiss = $('resultDismissBtn');
+    if (resDismiss) resDismiss.setAttribute('aria-label', t('close'));
+    document.querySelectorAll('.dialog-close').forEach(btn => btn.setAttribute('aria-label', t('close')));
+
     renderModeBadge();
     renderAll();
   }
@@ -6204,14 +6353,24 @@ if (typeof module !== 'undefined' && module.exports) {
     }
   }
 
+  function seatCompassName(seat) {
+    const sw = state ? (seat - state.dealerSeat + 4) % 4 : (seat % 4);
+    return t(['compassEast', 'compassSouth', 'compassWest', 'compassNorth'][sw]);
+  }
+
   function seatDisplayName(seat) {
+    const compass = seatCompassName(seat);
     if (playMode === 'p2p') {
-      if (p2pRole === 'spectator') return t('seatLabel', { n: seat + 1 });
-      if (seat === p2pSeat) return t('you');
-      return t('seatLabel', { n: seat + 1 });
+      if (p2pRole === 'spectator') return compass;
+      if (seat === p2pSeat) return t('seatYouFmt', { wind: compass });
+      return compass;
     }
-    if (playMode === 'local') return t('seatLabel', { n: seat + 1 });
-    return [t('you'), t('west'), t('north'), t('east')][seat];
+    if (playMode === 'local') {
+      if (seat === viewingSeat && isHumanSeat(seat)) return t('seatYouFmt', { wind: compass });
+      return t('seatCompassNumFmt', { wind: compass, n: seat + 1 });
+    }
+    if (seat === 0) return t('seatYouFmt', { wind: compass });
+    return compass;
   }
 
   function isHumanSeat(seat) {
@@ -6433,6 +6592,7 @@ if (typeof module !== 'undefined' && module.exports) {
       // Render river discards
       const rEl = $('river' + rel);
       if (rEl) {
+        rEl.setAttribute('aria-label', seatDisplayName(seat));
         rEl.innerHTML = pl.discards.map((d, idx) => {
           const dt = T.tileType(d.uid);
           const isLast = state.lastDiscard && state.lastDiscard.seat === seat && idx === pl.discards.length - 1 && !state.lastDiscard.isKakan;
@@ -6797,6 +6957,8 @@ if (typeof module !== 'undefined' && module.exports) {
     $('mEvalBtn').setAttribute('aria-pressed', String(active));
     const pill = $('evalStatusTag');
     pill.classList.toggle('on', active);
+    pill.setAttribute('aria-pressed', String(active));
+    pill.disabled = !allowed;
     pill.textContent = !allowed ? t('evalLocked') : active ? t('evalOn') : t('evalOff');
 
     const body = $('evalBody');
@@ -7157,6 +7319,10 @@ if (typeof module !== 'undefined' && module.exports) {
     miguiArmed = false;
     lastCommittedScoreKey = null;
     resultMinimized = false;
+    const resDismiss = $('resultDismissBtn');
+    if (resDismiss) resDismiss.setAttribute('aria-label', t('close'));
+    document.querySelectorAll('.dialog-close').forEach(btn => btn.setAttribute('aria-label', t('close')));
+
     renderModeBadge();
     renderAll();
   }
@@ -7315,6 +7481,10 @@ if (typeof module !== 'undefined' && module.exports) {
     if (opts.isHost) {
       startNewHand({ rules: prefs.rules, useCrypto: true });
     }
+    const resDismiss = $('resultDismissBtn');
+    if (resDismiss) resDismiss.setAttribute('aria-label', t('close'));
+    document.querySelectorAll('.dialog-close').forEach(btn => btn.setAttribute('aria-label', t('close')));
+
     renderModeBadge();
     renderAll();
   }
@@ -7602,6 +7772,8 @@ if (typeof module !== 'undefined' && module.exports) {
     $('mRedoBtn').addEventListener('click', handleRedo);
     $('evalToggleBtn').addEventListener('click', toggleEval);
     $('mEvalBtn').addEventListener('click', toggleEval);
+    const evalPillBtn = $('evalStatusTag');
+    if (evalPillBtn) evalPillBtn.addEventListener('click', toggleEval);
     $('newRoundBtn').addEventListener('click', requestNewRound);
     $('mNewBtn').addEventListener('click', requestNewRound);
     const confirmNewOk = $('confirmNewOkBtn');
@@ -7613,6 +7785,13 @@ if (typeof module !== 'undefined' && module.exports) {
       });
     }
     $('resultNextBtn').addEventListener('click', startNextHandFromResult);
+    const resDismiss = $('resultDismissBtn');
+    if (resDismiss) {
+      resDismiss.addEventListener('click', () => {
+        resultMinimized = true;
+        renderRoundResult();
+      });
+    }
     const revNext = $('reviewNextHandBtn');
     if (revNext) revNext.addEventListener('click', startNextHandFromResult);
     const revShow = $('reviewShowResultBtn');

@@ -55,6 +55,12 @@ node tools/test-e2e-edge.mjs
   - **題庫升格與減法瘦身**：`☰ 模式` 新增第四主頁籤「殘局練習」直達 8 題何切／聽牌／防守題庫；修正題庫答錯後鎖定原題重試（不再讓 AI 繼續把題目打成普通牌局），於橫幅補上「下一題」；移除與 `◎ 評估` 重疊的手牌區 `#hintBtn` / `#clearSelBtn`，非 AI 模式隱藏頂列難度選單，並將規則標籤／累計戰績／連線方式改為自然中文。
   - **P2P 接線補齊與文案對齊**：`init()` 接通分享網址 `#room=` 自動進房；補上 P2P 遠端悔棋請求／同意制（`undo_request` / `undo_response`）與自摸／槓（`action_self`）同步；將 SRA 文案誠實對齊為「房主洗牌、逐席視野隔離＋局後公開金鑰驗牌」。
   - 驗證結果：`offline.mjs` 重建、`verify.mjs`（16/16）、`stability-lint`（0 error / 0 warn）、`stability-smoke`（5/5）、`test-properties.mjs`、`test-crypto-p2p.mjs`、`test-e2e-edge.mjs`（含新局防誤觸、模式題庫、題庫重試鎖、手機 44px 熱區、`#room=` 自動進房）全數 PASS。
+- 2026-12-27 UI/Layout 規範對齊（依 `POKER-GAME-SPEC.md` / `MAHJONG-GAME-SPEC.md`）：
+  - **桌機 `>= 960px` 左側 100% 全滿屏大牌桌**：以 CSS Grid ＋ `.workspace { display: contents }` 將 `.topbar` 收進右側欄（`308px–344px`）最上方（零重複 DOM id、不影響手機頂列），左側牌桌頂底滿屏（`1280×800` 下 `tableTop=10, topbarTop=10, tableH=782`），自適應放大桌機手牌／牌河／副露／羅盤尺寸（手牌寬 `tileW=53px`），手機 `390×844` 維持 0px 溢出與兩排 17 張手牌。
+  - **四家門風方位標示一致性與錯位修正**：修正原 `solo` 模式座位名稱錯位（原 `seat 1..3` 標為西/對家/東且 `seat 0` 僅寫「你」），改依 `sw = (seat - state.dealerSeat + 4) % 4` 統一於牌桌座位、計分板、牌譜紀錄、結算明細與 `river` `aria-label` 顯示門風與玩家標記（如 `東家（你）`、`南家`、`西家`、`北家`，並隨換莊動態輪轉，18 語系同步補齊 `south` / `compass*` / `seatYouFmt` / `seatCompassNumFmt`）。
+  - **消滅偽按鈕與結算 `×` 關閉鍵**：將 `#evalStatusTag` 狀態膠囊由 `<span>` 改為真正可點擊切換的 `<button>`（同步更新 `aria-pressed` 與鎖定停用狀態）；於 `#roundResult .result-card` 補上右上角 `#resultDismissBtn`（`×`，支援 RTL 與多語 `aria-label`），點擊可關閉彈窗並顯示 `#reviewBar` 檢視殘餘牌面；`.mj-svg` 與 `.risk-dot` 補上 `pointer-events: none`。
+  - **E2E 與錯誤可視化**：`tools/test-e2e-edge.mjs` 補上 `catch` 避免 `finally` 吞掉斷言錯誤，並新增桌機滿屏頂部對齊、手牌與 `×` 鍵 `elementFromPoint` hit-test、門風方位與換莊旋轉、`#evalStatusTag` 可點切換、結算彈窗 `×` 關閉與手機 `seat0Name` 零截字斷言。
+  - 驗證結果：`offline.mjs` 重建、`verify.mjs`（16/16）、`stability-lint`（0 error / 0 warn）、`test-e2e-edge.mjs`（`desktop(1280x800)=0px, tableH=782, tileW=53, mobile(390x844)=0px, evalBtn=OK, resultX=OK, errors=0`）全數 PASS。
 - 實機待測項目：iPhone Safari / Android Chrome 真機加入主畫面、雙指縮放與長局舒適度、跨網路真實 WebRTC 連線（PeerJS 雲端信令）。
 
 ## 已知限制與下一步
