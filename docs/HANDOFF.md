@@ -15,7 +15,7 @@
 - `twmj-ai.js`：視野隔離 `makePublicView`、精確向聽與進張、現物／筋牌／壁牌風險評估、L1–L6 AI 與 `◎ 評估`
 - `app.js` / `style.css` / `index.html` / `locales.js`：18 語系（含 RTL `ar`）、4 套護眼桌布、兩段式點選防誤觸、手機雙排 16–17 張手牌
 - 本機儲存鍵：`taiwan-mahjong:state:v1`（帶 `schemaVersion: 1`，單／多人戰績分離）
-- 版號：`v002`（`version.js`）
+- 版號：`v006`（`version.js`）
 - `sw.js` 離線快取所有本機資源（不含 `history/`）
 
 ## 單檔離線版產生與驗收、授權和素材來源
@@ -44,7 +44,12 @@ node tools/test-e2e-edge.mjs
 - 首次提交：`25259a5`（`feat: initial Taiwan 16-Tile Mahjong master template (v001)`）
 
 ## 已測項目與結果、實機待測項目
-- 已測並全數通過：`stability-lint`（0 error / 0 warn）、`verify.mjs`（16/16）、6 道品質驗收全數 PASS（詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)）。
+- 已測並全數通過：`verify.mjs`（16/16）、`stability-smoke`（8/8）、6 道品質驗收與千局壓測全數 PASS（詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)）。
+- 2026-12-27 `v006` Wave 1 麻將母版新規與共通規範對齊：
+  - **`R163` 綠氈校準護眼主題**：於「？」外觀偏好新增背景與功能區護眼配色（6 組色票圓點：暖米白／柔暖羊皮紙／森霧淺綠／霧石淺灰／松林深墨／胡桃暗木＋自訂 `<input type="color">`，依相對亮度自動推導表層與對比度 ≥ 7:1 之文字），獨立於既有桌布／角落索引／出牌節奏、即時生效、持久化至 `taiwan-mahjong:state:v1`、18 語系完整；深色模式下右側 34 張記牌矩陣（`.tm-cell*`）、評估表（`.top-pick`、`.risk-pill*`）、`.status-pill.on`、`.result-crypto` 與 `.app-toast` 全面 token 化，牌桌麻將 SVG 維持獨立高對比象牙卡面。
+  - **`P2P 連線` 入口收斂至 `☰ 模式`「連線大廳」**：單機首屏維持純淨無連線按鈕，`#p2pLobbyBox` 補上「連線大廳」標題與 `#p2pInviteBtn` 一鍵邀請 / QR 按鈕，保留完整 257-bit SRA 加密牌牆與局後驗牌；移除 `#modeDialog` 重複 Appearance 區塊（R141），將 `<select id="language">` 從 `<header>` 移入「？」外觀偏好以消除 `header-language-select` 警告。
+  - **共通規範對齊（`R105` / `R110` / `R115` / `R154` / `R157` / `R161`）**：`[hidden] !important` 限縮 `@media screen` 相容列印顯露、`#appToast` 補預設 `display: none` 並錨定頂部安全區、`.room-input` 加 `flex-shrink: 0; max-width: 100%;`、`.share-url` 補 `min-width: 0`、`version.js` 進位 `v006`（同步 `index.html` 靜態字面、`#feedbackLink` 與 `offline.html`）、`tools/test-e2e-edge.mjs` 補 CDP `setDownloadBehavior: deny` 與 R163／連線大廳實機斷言。
+  - **驗證結果**：`verify.mjs`（16/16）、`stability-smoke`（8/8）、`state-test.mjs`（1000 games, 0 errors）、`test-differential.mjs`（1225 checks）、`test-properties.mjs`（60 games, 3560 steps）、`test-crypto-p2p.mjs`、`test-mutation.mjs`（12/12 KILLED）、`test-e2e-edge.mjs`（經 `concurrency-gate.mjs`，`errors=0`）全數 PASS。`stability-lint` 僅餘 2 項已確認之探針誤報（未為了迎合誤報破壞道地術語或正常樣式）：`zh-TW.tai_lianzhuang`「連 {n} 拉 {n}」（已立案 **`R167`**，id: 2963）與 `.tile-btn` 跨選擇器 `css-flex-column-basis`（已立案 **`R166`**，id: 2962）。
 - 2026-12-26 七點式靜態邏輯／狀態機審查＋千局無頭壓測（`tools/state-test.mjs`）：
   - 最小局部修復 9 處（`twmj-core.js`、`app.js`、`p2p-net.js`）：核心 `seq`／`controllerEpoch`／`processedReqIds` 冪等與亂序防護、`submitClaimDeclaration` 重複宣告鎖、`applySelfAction` 咪幾暗槓／加槓防禦、`exportRecordText`/`importRecordText` 往返欄位對稱、`makeSanitizedSnapshotForSeat` 五項側通道遮蔽（`seed`、根層 `lastDrawnUid`、他家暗槓、摸牌／暗槓 `log`、他家 `pendingClaims`/`claimDeclarations`）、`scheduleAiIfNeeded` 二次狀態／epoch 檢查與 `claim` 迴圈提前 `break`、移除 `state._scoreCommitted` 改用模組層 `lastCommittedScoreKey`、集中式 `cleanup()` 與退出 P2P 重置 `seatTypes`/`p2pPeers`、真人動作 `actionPending` 連點鎖與例外保護、`ioImportBtn` 匯入後補排程 AI、`p2p-net.js` `close()` 清除 `seenMsgIds`/`lastSeqByPeer`。
   - 驗證結果：`node tools/state-test.mjs` → `PASS: [taiwan-mahjong] 1000 games, 0 errors`（Node v24 `--expose-gc` 實測 Heap `11.4 -> 12.2MB`，淨增 `+0.8MB`，400→1000 局 `0.0MB`）；`offline.mjs` 重建；`verify.mjs`（16/16）、`stability-lint`（0 error / 0 warn）、`test-properties.mjs`（60 局）、`test-differential.mjs`（1225 checks）、`test-crypto-p2p.mjs`、`test-mutation.mjs`（12/12 KILLED）、`test-e2e-edge.mjs`（4 分頁 P2P + 離線檔 `errors=0`）全數 PASS。
