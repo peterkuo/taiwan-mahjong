@@ -448,8 +448,7 @@
     cleanup(false);
     const o = { ...opts };
     const continuing = o.keepScores && state;
-    const initialDealerSeat = continuing ? (state.initialDealerSeat ?? 0) :
-      (playMode === 'solo' ? 0 : drawIndex(4));
+    const initialDealerSeat = continuing ? (state.initialDealerSeat ?? 0) : drawIndex(4);
     if (!continuing) o.dealerSeat = initialDealerSeat;
     selectedTileUid = null;
     hintedTileUid = null;
@@ -1286,6 +1285,7 @@
     clearAiTimer();
     if (!state || state.phase !== 'playing' || state.puzzleId) return;
 
+    const scheduledHand = state;
     const expectedSeq = state.seq;
     const expectedPhase = state.turnPhase;
     const expectedTurn = state.currentTurn;
@@ -1300,6 +1300,7 @@
       if (aiWaiters.length > 0 && (playMode !== 'p2p' || activeTransport?.isHost)) {
         const delayMs = hasLocalHumanClaimPending() ? 220 : pace.claim;
         aiTimer = setTimeout(() => {
+          if (state !== scheduledHand || (playMode === 'p2p' && !activeTransport?.isHost)) return;
           if (!state || state.phase !== 'playing' || state.turnPhase !== 'claim' || state.seq !== expectedSeq) return;
           for (const s of aiWaiters) {
             if (state.phase !== 'playing' || state.turnPhase !== 'claim') break;
@@ -1320,6 +1321,7 @@
       if (playMode === 'p2p' && activeTransport && !activeTransport.isHost) return;
       const delayMs = lastActionWasMeld ? pace.afterMeld : pace.discard;
       aiTimer = setTimeout(() => {
+        if (state !== scheduledHand || (playMode === 'p2p' && !activeTransport?.isHost)) return;
         if (!state || state.phase !== 'playing' || state.turnPhase !== expectedPhase || state.currentTurn !== expectedTurn || state.seq !== expectedSeq) return;
         const s = state.currentTurn;
         if (isHumanSeat(s) || (state.controllerEpoch?.[s] || 0) !== expectedEpoch[s]) return;
@@ -1594,7 +1596,8 @@
     if (opts.isHost && !updatePointPreview(true)) return;
     announcedPoints = '';
     if (!P2P) { showToast(t('onlineOnly')); return; }
-    if (activeTransport) { activeTransport.close(); activeTransport = null; }
+    // A solo AI may still be scheduled when this tab joins another table.
+    cleanup(true);
     p2pPeers.clear();
     playMode = 'p2p';
     p2pRole = opts.role || 'player';
