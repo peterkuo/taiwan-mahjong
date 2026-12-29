@@ -303,16 +303,24 @@
   // ctx: { handTypes/handCounts, openMelds, flowers, winTileType, isZimo, seat, dealerSeat,
   //        roundWind, streak, isTianhu, isDihu, isRenhu, isGangShang, isQiangGang,
   //        isHaidi, isHedi, isMigui, isFirstTurnMigui, discarderIsDealer, rules }
+  // The dice select the East wall. Only undiced records and puzzles use dealer-relative winds.
+  function seatWindOf(table, seat) {
+    return (seat - (table.opening?.side ?? table.dealerSeat) + 4) % 4;
+  }
+
   function scoreHand(ctx) {
     const rules = normalizeRules(ctx.rules);
     const openMelds = ctx.openMelds || [];
     const flowers = ctx.flowers || [];
+    if (rules.withFlowers && flowers.length === 8 && new Set(flowers).size === 8 && flowers.every(T.isFlower)) {
+      return { valid: true, tai: 8, items: [{ key: 'eightFlowers', tai: 8 }], decomp: null };
+    }
     const counts = ctx.handCounts ? Int8Array.from(ctx.handCounts) : countsFromTypes(ctx.handTypes);
     const neededMelds = 5 - openMelds.length;
     const isMenqing = openMelds.every(m => m.kind === 'ankan'); // 暗槓不破門清
     const isQuanyu = openMelds.length === 5 && openMelds.every(m => m.kind !== 'ankan');
     const winType = ctx.winTileType;
-    const seatWind = (ctx.seat - ctx.dealerSeat + 4) % 4; // 0=東, 1=南, 2=西, 3=北
+    const seatWind = seatWindOf(ctx, ctx.seat); // 0=東, 1=南, 2=西, 3=北
     const roundWind = ctx.roundWind % 4;
     const involvesDealer = (ctx.seat === ctx.dealerSeat) || Boolean(ctx.discarderIsDealer);
 
@@ -354,23 +362,19 @@
     if (rules.withFlowers && flowers.length > 0) {
       const seasonTiles = flowers.map(u => T.tileType(u)).filter(t => t >= 34 && t <= 37);
       const plantTiles = flowers.map(u => T.tileType(u)).filter(t => t >= 38 && t <= 41);
-      if (seasonTiles.length === 4 && plantTiles.length === 4) {
-        flowerItems.push({ key: 'eightFlowers', tai: 8 });
+      const seatFlowerNum = seatWind + 1;
+      if (seasonTiles.length === 4) {
+        flowerItems.push({ key: 'flowerGang', tai: 2, detail: 'season' });
       } else {
-        const seatFlowerNum = seatWind + 1;
-        if (seasonTiles.length === 4) {
-          flowerItems.push({ key: 'flowerGang', tai: 2, detail: 'season' });
-        } else {
-          for (const t of seasonTiles) {
-            if (T.rankOfType(t) === seatFlowerNum) flowerItems.push({ key: 'seatFlower', tai: 1, tile: t });
-          }
+        for (const t of seasonTiles) {
+          if (T.rankOfType(t) === seatFlowerNum) flowerItems.push({ key: 'seatFlower', tai: 1, tile: t });
         }
-        if (plantTiles.length === 4) {
-          flowerItems.push({ key: 'flowerGang', tai: 2, detail: 'plant' });
-        } else {
-          for (const t of plantTiles) {
-            if (T.rankOfType(t) === seatFlowerNum) flowerItems.push({ key: 'seatFlower', tai: 1, tile: t });
-          }
+      }
+      if (plantTiles.length === 4) {
+        flowerItems.push({ key: 'flowerGang', tai: 2, detail: 'plant' });
+      } else {
+        for (const t of plantTiles) {
+          if (T.rankOfType(t) === seatFlowerNum) flowerItems.push({ key: 'seatFlower', tai: 1, tile: t });
         }
       }
     }
@@ -543,7 +547,7 @@
         for (let s = 0; s < 4; s++) {
           if (s === ws) continue;
           // If winner is non-dealer and loser s is dealer, dealer pays extra 2N+1
-          const extra = (ws !== dealerSeat && s === dealerSeat) ? dealerExtra : 0;
+          const extra = (!w.flowerWin && ws !== dealerSeat && s === dealerSeat) ? dealerExtra : 0;
           const pay = base + (w.tai + extra) * perTai;
           deltas[s] -= pay;
           deltas[ws] += pay;
@@ -729,14 +733,35 @@
     return actions;
   }
 
+  // The last flower may belong to either player. Leave every UID in its owner's rack.
+  function exposeFlower(state, seat, uid, source) {
+    state.players[seat].flowers.push(uid);
+    state.log.push({ type: 'flower', seat, uid, source });
+    const counts = state.players.map(p => p.flowers.length);
+    if (counts.reduce((n, k) => n + k, 0) !== 8) return false;
+    const winner = counts.findIndex(n => n >= 7);
+    if (winner < 0) return false;
+    const eight = counts[winner] === 8;
+    const payer = eight ? null : counts.indexOf(1);
+    const key = eight ? 'eightFlowers' : 'sevenFlowers';
+    const winUid = eight ? uid : state.players[payer].flowers[0];
+    state.lastDrawnUid = null;
+    state.lastDiscard = null;
+    state.pendingClaims = {};
+    state.claimDeclarations = {};
+    settleWinners(state, [{
+      seat: winner, isZimo: eight, winUid, flowerWin: key,
+      tai: 8, items: [{ key, tai: 8 }], decomp: null
+    }], payer, eight);
+    return true;
+  }
+
   // Draw 1 tile from dead-wall tail and auto-replace any flowers drawn
   function drawFromDeadWallWithFlowers(state, seat) {
-    const p = state.players[seat];
     while (state.wallEnd > state.wallStart) {
       const uid = state.wall[--state.wallEnd];
       if (state.rules.withFlowers && T.isFlower(uid)) {
-        p.flowers.push(uid);
-        state.log.push({ type: 'flower', seat, uid, source: 'deadWall' });
+        if (exposeFlower(state, seat, uid, 'deadWall')) return null;
         continue;
       }
       return uid;
@@ -755,11 +780,11 @@
         const fls = p.hand.filter(u => state.rules.withFlowers && T.isFlower(u));
         if (fls.length > 0) {
           replaced = true;
-          p.hand = p.hand.filter(u => !(state.rules.withFlowers && T.isFlower(u)));
           for (const fuid of fls) {
-            p.flowers.push(fuid);
-            state.log.push({ type: 'flower', seat, uid: fuid, source: 'opening' });
+            p.hand.splice(p.hand.indexOf(fuid), 1);
+            if (exposeFlower(state, seat, fuid, 'opening')) return;
             const rep = drawFromDeadWallWithFlowers(state, seat);
+            if (state.phase === 'ended') return;
             if (rep !== null) p.hand.push(rep);
           }
           p.hand = T.sortTiles(p.hand);
@@ -865,6 +890,11 @@
       redoStack: []
     };
 
+    if (o.deferDeal) {
+      state.phase = state.turnPhase = 'opening';
+      return state;
+    }
+    state.log.push({ type: 'deal', dealerSeat, roundWind, streak, handNumber });
     // Deal 16 tiles to each, plus 17th to dealer
     // Older fixtures use the original one-at-a-time order. Live tables take two stacks at a time.
     for (let taken = 0; taken < 16;) {
@@ -881,10 +911,10 @@
 
     if (rules.withFlowers) replaceOpeningFlowers(state);
     for (let s = 0; s < 4; s++) players[s].hand = T.sortTiles(players[s].hand);
+    if (state.phase === 'ended') return state;
     if (!players[dealerSeat].hand.includes(state.lastDrawnUid)) {
       state.lastDrawnUid = players[dealerSeat].hand[players[dealerSeat].hand.length - 1];
     }
-    state.log.push({ type: 'deal', dealerSeat, roundWind, streak, handNumber });
     return state;
   }
 
@@ -961,9 +991,9 @@
     let drawn = state.wall[state.wallStart++];
     state.log.push({ type: 'draw', seat, uid: drawn });
     while (state.rules.withFlowers && T.isFlower(drawn)) {
-      p.flowers.push(drawn);
-      state.log.push({ type: 'flower', seat, uid: drawn, source: 'draw' });
+      if (exposeFlower(state, seat, drawn, 'draw')) return state;
       drawn = drawFromDeadWallWithFlowers(state, seat);
+      if (state.phase === 'ended') return state;
       if (drawn === null) return finishExhaustiveDraw(state);
     }
     p.hand.push(drawn);
@@ -989,6 +1019,7 @@
         winTileType: T.tileType(we.winUid),
         isZimo,
         seat: we.seat,
+        opening: state.opening,
         dealerSeat: state.dealerSeat,
         roundWind: state.roundWind,
         streak: state.streak,
@@ -1014,6 +1045,10 @@
       };
     });
 
+    return settleWinners(state, scoredWinners, discarderSeat, isZimo);
+  }
+
+  function settleWinners(state, scoredWinners, discarderSeat, isZimo) {
     const deltas = computePointDeltas(scoredWinners, discarderSeat, state.dealerSeat, state.streak, state.rules);
     for (let s = 0; s < 4; s++) state.scores[s] += deltas[s];
 
@@ -1043,7 +1078,7 @@
       nextHandNumber: state.handNumber + 1
     };
     for (const w of scoredWinners) {
-      state.log.push({ type: isZimo ? 'zimo' : 'ron', seat: w.seat, from: discarderSeat, uid: w.winUid, tai: w.tai });
+      state.log.push({ type: isZimo ? 'zimo' : 'ron', seat: w.seat, from: discarderSeat, uid: w.winUid, tai: w.tai, ...(w.flowerWin ? { flowerWin: w.flowerWin } : {}) });
     }
     return state;
   }
@@ -1175,7 +1210,11 @@
       state.dealerFirstDiscardDone = true;
       state.log.push({ type: 'ankan', seat, tileType: action.tileType });
       const rep = drawFromDeadWallWithFlowers(state, seat);
-      if (rep === null) { finishExhaustiveDraw(state); commitEnvelope(state, o); return state; }
+      if (rep === null) {
+        if (state.phase !== 'ended') finishExhaustiveDraw(state);
+        commitEnvelope(state, o);
+        return state;
+      }
       p.hand.push(rep);
       p.hand = T.sortTiles(p.hand);
       state.lastDrawnUid = rep;
@@ -1213,7 +1252,11 @@
       meld.addedUid = extraUid;
       state.dealerFirstDiscardDone = true;
       const rep = drawFromDeadWallWithFlowers(state, seat);
-      if (rep === null) { finishExhaustiveDraw(state); commitEnvelope(state, o); return state; }
+      if (rep === null) {
+        if (state.phase !== 'ended') finishExhaustiveDraw(state);
+        commitEnvelope(state, o);
+        return state;
+      }
       p.hand.push(rep);
       p.hand = T.sortTiles(p.hand);
       state.lastDrawnUid = rep;
@@ -1285,7 +1328,11 @@
       state.pendingClaims = {};
       state.claimDeclarations = {};
       const rep = drawFromDeadWallWithFlowers(state, discarderSeat);
-      if (rep === null) { finishExhaustiveDraw(state); commitEnvelope(state, o); return state; }
+      if (rep === null) {
+        if (state.phase !== 'ended') finishExhaustiveDraw(state);
+        commitEnvelope(state, o);
+        return state;
+      }
       p.hand.push(rep);
       p.hand = T.sortTiles(p.hand);
       state.lastDrawnUid = rep;
@@ -1323,7 +1370,11 @@
       state.pendingClaims = {};
       state.claimDeclarations = {};
       const rep = drawFromDeadWallWithFlowers(state, winner.seat);
-      if (rep === null) { finishExhaustiveDraw(state); commitEnvelope(state, o); return state; }
+      if (rep === null) {
+        if (state.phase !== 'ended') finishExhaustiveDraw(state);
+        commitEnvelope(state, o);
+        return state;
+      }
       wp.hand.push(rep);
       wp.hand = T.sortTiles(wp.hand);
       state.lastDrawnUid = rep;
@@ -1419,6 +1470,7 @@
     if (!Array.isArray(data.players) || data.players.length !== 4 || !Array.isArray(data.wall)) {
       throw new Error('Corrupted record structure');
     }
+    if (data.phase === 'opening') throw new Error('Incomplete deal');
     data.rules = normalizeRules(data.rules);
     data.undoStack = [];
     data.redoStack = [];
@@ -1613,6 +1665,7 @@
     RULE_PRESETS,
     PUZZLES,
     wallOpening,
+    seatWindOf,
     validTablePoint,
     normalizeRules,
     detectPreset,

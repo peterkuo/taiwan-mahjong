@@ -1086,3 +1086,52 @@ function detectLanguage(list, single) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { messages, detectLanguage };
 }
+
+for (const [code, labels] of Object.entries({
+  "en": {"copyFailed":"Copy failed"},
+  "zh-TW": {"copyFailed":"複製失敗"},
+  "zh-CN": {"copyFailed":"复制失败"},
+  "ja": {"copyFailed":"コピーできませんでした"},
+  "ko": {"copyFailed":"복사 실패"},
+  "es": {"copyFailed":"No se pudo copiar"},
+  "pt": {"copyFailed":"Falha ao copiar"},
+  "fr": {"copyFailed":"Échec de la copie"},
+  "de": {"copyFailed":"Kopieren fehlgeschlagen"},
+  "it": {"copyFailed":"Copia non riuscita"},
+  "ru": {"copyFailed":"Не удалось скопировать"},
+  "tr": {"copyFailed":"Kopyalama başarısız"},
+  "ar": {"copyFailed":"تعذّر النسخ"},
+  "hi": {"copyFailed":"कॉपी नहीं हुआ"},
+  "bn": {"copyFailed":"কপি করা যায়নি"},
+  "id": {"copyFailed":"Gagal menyalin"},
+  "vi": {"copyFailed":"Không thể sao chép"},
+  "th": {"copyFailed":"คัดลอกไม่สำเร็จ"}
+})) {
+  if (messages[code]) Object.assign(messages[code], labels);
+}
+
+// Throw, wall break and immediate flower wins.
+for (const [code, values] of Object.entries({
+  'zh-TW': ['擲骰子','跳過動畫','等待莊家擲骰','開門為東','發牌中','七搶一','八仙過海','門風','正花'],
+  'zh-CN': ['掷骰子','跳过动画','等待庄家掷骰','开门为东','发牌中','七抢一','八仙过海','门风','正花'],
+  en: ['Roll dice','Skip','Waiting for dealer','East wall','Dealing','Seven steal one','Eight flowers','Seat wind','Seat flower'],
+  ja: ['サイコロを振る','スキップ','親の出目を待っています','開門は東','配牌中','七搶一','八仙過海','自風','正花'],
+  ko: ['주사위 굴리기','건너뛰기','선 대기 중','개문은 동','배패 중','칠창일','팔선과해','자풍','정화'],
+  es: ['Tirar dados','Omitir','Esperando al repartidor','Muro este','Repartiendo','Siete roban una','Ocho flores','Viento propio','Flor propia'],
+  pt: ['Lançar dados','Pular','Aguardando o distribuidor','Muro leste','Distribuindo','Sete roubam uma','Oito flores','Vento pessoal','Flor pessoal'],
+  fr: ['Lancer les dés','Passer','En attente du donneur','Mur est','Distribution','Sept volent une','Huit fleurs','Vent du siège','Fleur du siège'],
+  de: ['Würfeln','Überspringen','Warte auf Geber','Ostwand','Austeilen','Sieben stehlen eine','Acht Blumen','Sitzwind','Eigene Blume'],
+  it: ['Lancia i dadi','Salta','Attesa del mazziere','Muro est','Distribuzione','Sette rubano una','Otto fiori','Vento di posto','Fiore di posto'],
+  ru: ['Бросить кубики','Пропустить','Ждём раздающего','Восточная стена','Раздача','Семь крадут один','Восемь цветов','Свой ветер','Свой цветок'],
+  tr: ['Zar at','Atla','Dağıtıcı bekleniyor','Doğu duvarı','Dağıtılıyor','Yedi bir çalar','Sekiz çiçek','Koltuk rüzgârı','Koltuk çiçeği'],
+  ar: ['رمِ النرد','تخطّ','بانتظار الموزع','جدار الشرق','توزيع','سبع تسرق واحدة','ثماني زهرات','ريح المقعد','زهرة المقعد'],
+  hi: ['पासे फेंकें','छोड़ें','डीलर की प्रतीक्षा','पूर्व की दीवार','बाँटना','सात ने एक चुराया','आठ फूल','सीट की हवा','सीट का फूल'],
+  bn: ['পাশা ফেলুন','এড়িয়ে যান','ডিলারের জন্য অপেক্ষা','পূর্বের দেয়াল','বণ্টন','সাতটির সঙ্গে একটি চুরি','আটটি ফুল','আসনের বাতাস','আসনের ফুল'],
+  id: ['Lempar dadu','Lewati','Menunggu bandar','Dinding timur','Membagikan','Tujuh mencuri satu','Delapan bunga','Angin kursi','Bunga kursi'],
+  vi: ['Gieo xúc xắc','Bỏ qua','Đợi nhà cái','Tường Đông','Chia bài','Thất thưởng nhất','Bát tiên quá hải','Gió nhà','Hoa nhà'],
+  th: ['ทอยลูกเต๋า','ข้าม','รอเจ้ามือ','กำแพงตะวันออก','แจกไพ่','เจ็ดชิงหนึ่ง','แปดดอกไม้','ลมประจำที่','ดอกไม้ประจำที่']
+})) {
+  const d = messages[code];
+  [d.rollDice, d.skipRoll, d.waitRoll, d.eastWall, d.dealTiles, d.tai_sevenFlowers,
+    d.tai_eightFlowers, d.tai_seatWind, d.tai_seatFlower] = values;
+}

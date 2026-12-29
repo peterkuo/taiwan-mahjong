@@ -94,8 +94,26 @@ async function getJSON(u) {
 }
 
 // Check the actual random start before loading a player-dealer record for discard and layout tests.
+async function captureThrow(client, name) {
+  if (!process.env.MJ_SHOTS) return;
+  const { writeFile } = await import('node:fs/promises');
+  const shot = async key => {
+    const { data } = await client.send('Page.captureScreenshot', { format: 'png' });
+    await writeFile(join(process.env.MJ_SHOTS, name + key + '.png'), Buffer.from(data, 'base64'));
+  };
+  await shot('ready');
+  await client.eval("if (!TwmjApp.getState().opening) document.getElementById('throwButton').click()");
+  await wait(2310);
+  await shot('east');
+  await wait(930);
+  await shot('deal');
+}
 async function checkOpening(client) {
   for (let i = 0; i < 80; i++) {
+    await client.eval(`(() => {
+      const btn = document.querySelector('#throwButton');
+      if (btn?.getClientRects().length) btn.click();
+    })()`);
     if (await client.eval(`Boolean(window.TwmjApp?.getState().phase && document.querySelector('#playerHand .tile-btn'))`)) break;
     await wait(100);
   }
@@ -149,6 +167,7 @@ try {
   watchErrors(desk.client, 'desktop');
   await desk.client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await wait(700);
+  await captureThrow(desk.client, 'desk');
   await loadDealerRecord(desk.client);
 
   const dInfo = await desk.client.eval(`(() => {
@@ -188,7 +207,7 @@ try {
       undoText: document.getElementById('undoBtn')?.textContent,
       fwdText: document.getElementById('redoBtn')?.textContent,
       trackerCells: document.querySelectorAll('#tileMatrix .tm-cell').length,
-      moreAppsHref: document.getElementById('moreAppsLink')?.href,
+      moreAppsHref: document.getElementById('moreApps')?.href,
       feedbackHref: document.getElementById('feedbackLink')?.href
     };
   })()`);
@@ -308,6 +327,20 @@ try {
   await desk.client.eval(`document.getElementById('resultDismissBtn').click()`);
   await wait(120);
   assert.equal(await desk.client.eval(`document.getElementById('roundResult').hidden && !document.getElementById('reviewBar').hidden`), true, 'Clicking × must dismiss #roundResult and reveal #reviewBar');
+  // A repeat keeps the dealer but must wait for a fresh manual throw.
+  await desk.client.eval("document.getElementById('reviewNextHandBtn').click()");
+  const repeat = await desk.client.eval('TwmjApp.getState()');
+  assert.equal(repeat.phase, 'opening');
+  assert.equal(repeat.dealerSeat, 0);
+  assert.equal(repeat.handCount, 0);
+  assert.equal(repeat.opening, null);
+  assert.equal(await desk.client.eval("document.getElementById('throwButton').textContent"),'擲骰子');
+  await desk.client.eval("document.getElementById('throwButton').click()");
+  const rolled = await desk.client.eval('TwmjApp.getState().opening');
+  await desk.client.eval("document.getElementById('throwButton').click()");
+  assert.deepEqual(await desk.client.eval('TwmjApp.getState().opening'),rolled);
+  assert.equal(await desk.client.eval('TwmjApp.getState().handCount'),17);
+  assert.equal(await desk.client.eval("document.getElementById('seat0Wind').textContent"),'東南西北'[(4-rolled.side)%4]);
   // Restore active record so following in-progress New-Game dialog test runs against live hand
   await desk.client.eval(`document.getElementById('ioBtn').click(); document.getElementById('ioTextarea').value = ${JSON.stringify(recTxt)}; document.getElementById('ioImportBtn').click()`);
   await wait(150);
@@ -390,6 +423,7 @@ try {
   watchErrors(mob.client, 'mobile');
   await mob.client.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await wait(700);
+  await captureThrow(mob.client, 'phone');
   await loadDealerRecord(mob.client);
   await mob.client.eval(`window.TwmjApp.loadPuzzle('p1-heqie-ukeire')`);
   await wait(250);
@@ -458,6 +492,38 @@ try {
   await wait(450);
   await spec.client.eval(`window.TwmjApp.startLocalP2P({ isHost: false, roomCode: 'MJ77', role: 'spectator' })`);
   await wait(500);
+  const guest3 = await openTab(url + '?lang=en');
+  watchErrors(guest3.client, 'p2p-guest3');
+  await wait(500);
+  await guest3.client.eval(`window.TwmjApp.startLocalP2P({ isHost: false, roomCode: 'MJ77', role: 'player' })`);
+  await wait(500);
+  const tableClients = [host, guest, guest2, guest3, spec].map(tab => tab.client);
+  const tableStates = () => Promise.all(tableClients.map(client => client.eval('TwmjApp.getState()')));
+  const lobby = await tableStates();
+  assert.ok(lobby.every(s => s.phase === 'opening' && !s.opening && !s.handCount), 'No hands before the roll');
+  await host.client.eval("document.getElementById('roomBegin').click()");
+  await wait(220);
+  const dealerIndex = lobby.findIndex(s => s.p2pRole !== 'spectator' && s.dealerSeat === s.p2pSeat);
+  assert.ok(dealerIndex >= 0);
+  for (const [i, client] of tableClients.entries()) {
+    assert.equal(await client.eval(`(() => {
+      const btn = document.getElementById('throwButton');
+      const r = btn.getBoundingClientRect();
+      return !btn.hidden && document.elementFromPoint(r.x + r.width/2, r.y + r.height/2) === btn;
+    })()`), i === dealerIndex, 'Only the dealer can roll');
+  }
+  if (dealerIndex >= 0) await tableClients[dealerIndex].eval("document.getElementById('throwButton').click()");
+  await wait(850);
+  const rolling = await tableStates();
+  assert.equal(rolling[0].opening?.dice.length, 3);
+  for (const st of rolling) {
+    assert.deepEqual(st.opening, rolling[0].opening);
+    assert.equal(st.handCount, 0);
+  }
+  for (let i = 0; i < 55; i++) {
+    if ((await tableStates()).every(s => s.phase === 'playing')) break;
+    await wait(100);
+  }
   const hSt = await host.client.eval(`window.TwmjApp.getState()`);
   const gSt = await guest.client.eval(`window.TwmjApp.getState()`);
   const g2St = await guest2.client.eval(`window.TwmjApp.getState()`);
@@ -469,8 +535,16 @@ try {
     assert.equal(view.currentTurn, hSt.dealerSeat, 'No solo timer may play into a waiting room');
     assert.equal(view.turnPhase, hSt.turnPhase);
   }
-  const drawnSeats = [0, gSt.p2pSeat, g2St.p2pSeat];
-  assert.equal(new Set(drawnSeats).size, 3, 'Three distinct human seats');
+  const g3St = await guest3.client.eval('TwmjApp.getState()');
+  const drawnSeats = [0, gSt.p2pSeat, g2St.p2pSeat, g3St.p2pSeat];
+  assert.equal(new Set(drawnSeats).size, 4, 'Four distinct human seats');
+  for (const st of [hSt,gSt,g2St,g3St,spSt]) {
+    assert.deepEqual(st.opening,rolling[0].opening);
+    assert.equal(st.phase,'playing');
+  }
+  assert.equal(g3St.ownValidTileCount,16 + Number(g3St.p2pSeat === hSt.dealerSeat));
+  assert.equal(g3St.otherConcealedNonMaskedCount,0);
+  assert.equal(g3St.wallArrayLen,0);
   assert.ok(drawnSeats.every(n => Number.isInteger(n) && n >= 0 && n < 4));
   assert.deepEqual(hSt.seatTypes, [0, 1, 2, 3].map(n => drawnSeats.includes(n) ? 'human' : 'ai'));
   assert.equal(gSt.ownValidTileCount, 16 + Number(gSt.p2pSeat === hSt.dealerSeat), 'Dealer receives the extra tile');
@@ -501,8 +575,8 @@ try {
   assert.equal(offTiles, 17, 'offline.html must render 17 playable SVG tiles via file://');
 
   assert.equal(errors.length, 0, 'Browser errors detected:\n' + errors.join('\n'));
-  console.log(`PASS e2e-edge: desktop(1280x800)=0px (tableTop=${dInfo.tableTop}, topbarTop=${dInfo.topbarTop}, tableH=${dInfo.tableH}, tileW=${dInfo.tileW}), mobile(390x844)=${mobHandInfo.overflow}px (2-row 17 tiles, 4 tabs), seat=${dInfo.seat0Name}, evalBtn=OK, resultX=OK, qr=${qrCheck.w}x${qrCheck.h}, undo/redo/io=OK, liveness=OK, chaos-ls=OK, de/ar=OK, p2p-4tab-privacy=OK, offline-file=OK, errors=0`);
-  desk.client.close(); mob.client.close(); host.client.close(); guest.client.close(); guest2.client.close(); spec.client.close(); off.client.close();
+  console.log(`PASS e2e-edge: desktop(1280x800)=0px (tableTop=${dInfo.tableTop}, topbarTop=${dInfo.topbarTop}, tableH=${dInfo.tableH}, tileW=${dInfo.tileW}), mobile(390x844)=${mobHandInfo.overflow}px (2-row 17 tiles, 4 tabs), seat=${dInfo.seat0Name}, evalBtn=OK, resultX=OK, qr=${qrCheck.w}x${qrCheck.h}, undo/redo/io=OK, liveness=OK, chaos-ls=OK, de/ar=OK, p2p-5tab-dice-privacy=OK, offline-file=OK, errors=0`);
+  desk.client.close(); mob.client.close(); host.client.close(); guest.client.close(); guest2.client.close(); guest3.client.close(); spec.client.close(); off.client.close();
 } catch (err) {
   console.error(err);
   process.exitCode = 1;

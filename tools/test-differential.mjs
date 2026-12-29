@@ -204,9 +204,9 @@ expectTai('Seat Flowers', '1m 2m 3m 4m 5m 6m 2p 3p 4p 5s 6s 7s 8s 8s 9s 9s 9s', 
 expectTai('Flower Gang', '1m 2m 3m 4m 5m 6m 2p 3p 4p 5s 6s 7s 8s 8s 9s 9s 9s', '8s',
   { seat: 1, dealerSeat: 2, flowers: [136, 137, 138, 139] }, ['flowerGang', 'menqing'], 3, true);
 
-// Case M: 八仙過海 (all 8 flowers = 8 tai) + 門清 (1) = 9
+// Case M: 八仙過海 (instant win, fixed 8 tai, no hand bonuses)
 expectTai('Eight Flowers', '1m 2m 3m 4m 5m 6m 2p 3p 4p 5s 6s 7s 8s 8s 9s 9s 9s', '8s',
-  { seat: 1, dealerSeat: 2, flowers: [136, 137, 138, 139, 140, 141, 142, 143] }, ['eightFlowers', 'menqing'], 9, true);
+  { seat: 1, dealerSeat: 2, flowers: [136, 137, 138, 139, 140, 141, 142, 143] }, ['eightFlowers'], 8, true);
 
 // Case N: 天胡 (16) + 莊家 (1) + 門清一摸三 (3) = 20
 expectTai('Tianhu', '1m 2m 3m 4m 5m 6m 2p 3p 4p 5s 6s 7s 8s 8s 9s 9s 9s', '8s',

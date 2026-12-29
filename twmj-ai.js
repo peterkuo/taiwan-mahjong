@@ -23,6 +23,7 @@
       rules: Object.assign({}, state.rules),
       roundWind: state.roundWind,
       dealerSeat: state.dealerSeat,
+      seatWind: C.seatWindOf(state, seat),
       streak: state.streak,
       handNumber: state.handNumber,
       wallRemaining: Math.max(0, state.wallEnd - state.wallStart),
@@ -333,7 +334,7 @@
     const isMenqing = me.melds.every(m => m.kind === 'ankan');
     let score = isMenqing ? 1.0 : 0;
     const roundWindT = 27 + (pubView.roundWind % 4);
-    const seatWindT = 27 + ((pubView.seat - pubView.dealerSeat + 4) % 4);
+    const seatWindT = 27 + (pubView.seatWind ?? C.seatWindOf(pubView, pubView.seat));
 
     // Suit concentration (混一色 / 清一色 potential)
     const suitCounts = [0, 0, 0, 0];
@@ -430,7 +431,7 @@
       const endgameBonus = (lv >= 6 && pubView.wallRemaining <= pubView.rules.ironWall + 12 && uk.shanten === 0) ? 180 : 0;
 
       // L6 tie-breaker: prefer discarding isolated guest honors / terminals first, keeping flexible connectors
-      const isValHonor = t >= 31 || t === 27 + (pubView.roundWind % 4) || t === 27 + ((pubView.seat - pubView.dealerSeat + 4) % 4);
+      const isValHonor = t >= 31 || t === 27 + (pubView.roundWind % 4) || t === 27 + (pubView.seatWind ?? C.seatWindOf(pubView, pubView.seat));
       const flexDiscardBonus = (lv >= 6)
         ? (t >= 27 ? (isValHonor ? 0.5 : 4.5) : (t % 9 === 0 || t % 9 === 8 ? 2.5 : (t % 9 === 1 || t % 9 === 7 ? 0.8 : 0)))
         : (lv >= 5 && t >= 27 && !isValHonor ? 2.0 : 0);
@@ -584,7 +585,7 @@
     const isMenqing = me.melds.every(m => m.kind === 'ankan');
     const shBefore = calculateShanten(counts, openBefore, pubView.rules);
     const roundWindT = 27 + (pubView.roundWind % 4);
-    const seatWindT = 27 + ((pubView.seat - pubView.dealerSeat + 4) % 4);
+    const seatWindT = 27 + (pubView.seatWind ?? C.seatWindOf(pubView, pubView.seat));
     const oppThreat = pubView.players.some(pl => pl.seat !== pubView.seat && (pl.migui || pl.melds.length >= 3));
 
     let bestClaim = { type: 'pass' };

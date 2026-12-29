@@ -365,7 +365,8 @@
   }
 
   function seatCompassName(seat) {
-    const sw = state ? (seat - state.dealerSeat + 4) % 4 : (seat % 4);
+    if (state?.phase === 'opening' && !state.opening) return t('seatLabel', { n: seat + 1 });
+    const sw = state ? C.seatWindOf(state, seat) : (seat % 4);
     return t(['compassEast', 'compassSouth', 'compassWest', 'compassNorth'][sw]);
   }
 
@@ -377,6 +378,7 @@
       return compass;
     }
     if (playMode === 'local') {
+      if (state.phase === 'opening' && !state.opening) return compass;
       if (seat === viewingSeat && isHumanSeat(seat)) return t('seatYouFmt', { wind: compass });
       return t('seatCompassNumFmt', { wind: compass, n: seat + 1 });
     }
@@ -431,6 +433,7 @@
   }
 
   function cleanup(closeNet) {
+    stopThrow();
     clearAiTimer();
     clearVisualTimer();
     if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
@@ -445,6 +448,10 @@
   }
 
   function startNewHand(opts) {
+    if (playMode === 'p2p' && activeTransport && !activeTransport.isHost) {
+      showToast(t('waitHost'));
+      return;
+    }
     cleanup(false);
     const o = { ...opts };
     const continuing = o.keepScores && state;
@@ -477,7 +484,7 @@
     const baseScores = o.keepScores && state ? state.scores.slice() : [0, 0, 0, 0];
     state = C.createNewHand({
       initialDealerSeat,
-      dice: rollDice(),
+      deferDeal: true,
       rules,
       dealerSeat: o.dealerSeat != null ? o.dealerSeat : 0,
       roundWind: o.roundWind != null ? o.roundWind : 0,
@@ -489,13 +496,13 @@
       cryptoProof
     });
 
+    state.throwId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
     viewingSeat = playMode === 'p2p' ? p2pSeat : 0;
-    if (playMode === 'local' && seatTypes[state.currentTurn] === 'human') {
-      viewingSeat = state.currentTurn;
-      showPassCurtain(viewingSeat);
-    } else {
-      hidePassCurtain();
+    if (playMode === 'local') {
+      viewingSeat = isHumanSeat(state.dealerSeat) ? state.dealerSeat : Math.max(0, seatTypes.indexOf('human'));
     }
+    hidePassCurtain();
+    setMobileTab('table');
 
     savePrefs();
     renderModeBadge();
@@ -717,7 +724,7 @@
     for (let rel = 0; rel < 4; rel++) {
       const seat = (viewingSeat + rel) % 4;
       const pl = state.players[seat];
-      const sw = (seat - state.dealerSeat + 4) % 4;
+      const sw = C.seatWindOf(state, seat);
       const isTurn = state.phase === 'playing' && state.turnPhase === 'discard' && state.currentTurn === seat;
 
       const windEl = $('seat' + rel + 'Wind');
@@ -725,7 +732,7 @@
       const roleEl = $('seat' + rel + 'Role');
       const dealEl = $('seat' + rel + 'Dealer');
       const scEl = $('seat' + rel + 'Score');
-      if (windEl) windEl.textContent = windLabel(sw);
+      if (windEl) windEl.textContent = state.phase === 'opening' && !state.opening ? '·' : windLabel(sw);
       if (nameEl) nameEl.textContent = seatDisplayName(seat);
       if (roleEl) roleEl.textContent = isHumanSeat(seat) ? t('human') : t('aiLevel', { n: seatLevels[seat] });
       if (dealEl) {
@@ -1070,7 +1077,9 @@
 
     // Current Waits summary
     const waitsEl = $('waitsSummary');
-    if (waitsEl) {
+    if (waitsEl && state.phase === 'opening') {
+      waitsEl.textContent = waitingForStart ? t('waitHost') : state.opening ? windSummary() : t('waitRoll');
+    } else if (waitsEl) {
       const pl = state.players[viewingSeat];
       if (pl.hand.length % 3 === 1) {
         const waits = C.getWaitsForCounts(handCounts, pl.melds.length, state.rules);
@@ -1098,6 +1107,7 @@
         if (ev.type === 'chi') return '<li>' + who + t('chi') + ' ' + shortTileLabel(ev.tileType) + '</li>';
         if (ev.type === 'pong') return '<li>' + who + t('pong') + ' ' + shortTileLabel(ev.tileType) + '</li>';
         if (ev.type === 'kong' || ev.type === 'ankan' || ev.type === 'kakan') return '<li>' + who + t('kong') + (ev.tileType != null ? ' ' + shortTileLabel(ev.tileType) : '') + '</li>';
+        if (ev.flowerWin) return '<li>' + who + t('tai_' + ev.flowerWin) + ' · ' + t('taiTotal', { n: ev.tai }) + '</li>';
         if (ev.type === 'zimo') return '<li>' + who + t('zimo') + ' ' + t('taiTotal', { n: ev.tai }) + '</li>';
         if (ev.type === 'ron') return '<li>' + who + t('hu') + ' ' + t('taiTotal', { n: ev.tai }) + '</li>';
         if (ev.type === 'draw_game') return '<li>' + t('drawGame') + '</li>';
@@ -1134,7 +1144,7 @@
     pill.textContent = !allowed ? t('evalLocked') : active ? t('evalOn') : t('evalOff');
 
     const body = $('evalBody');
-    if (!active) {
+    if (!active || state.phase === 'opening') {
       body.innerHTML = '<p class="eval-empty">' + t('evalPrompt') + '</p>';
       return;
     }
@@ -1202,7 +1212,7 @@
       $('resultHeadline').textContent = res.type === 'zimo'
         ? t('winnerZimo', { name: seatDisplayName(w.seat), tai: w.tai })
         : t('winnerRon', { name: seatDisplayName(w.seat), from: seatDisplayName(res.discarderSeat), tai: w.tai });
-      $('resultSub').textContent = t('taiTotal', { n: w.tai });
+      $('resultSub').textContent = w.flowerWin ? t('tai_' + w.flowerWin) : t('taiTotal', { n: w.tai });
       $('resultBreakdown').innerHTML = renderTaiBox(w);
     } else {
       const tot = res.winners.reduce((s, w) => s + w.tai, 0);
@@ -1230,7 +1240,7 @@
     $('showdownHands').innerHTML = [0, 1, 2, 3].map(s => {
       const pl = state.players[s];
       const meldsHtml = pl.melds.map(renderMeldHtml).join('');
-      const handHtml = pl.hand.map(u => '<span class="mj-tile-sm">' + T.renderTileSvg(u, { showIndex: prefs.showIndex }) + '</span>').join('');
+      const handHtml = [...pl.flowers, ...pl.hand].map(u => '<span class="mj-tile-sm">' + T.renderTileSvg(u, { showIndex: prefs.showIndex }) + '</span>').join('');
       return '<div class="sd-row"><div class="sd-head">' + seatDisplayName(s) + '</div><div class="sd-tiles">' + meldsHtml + handHtml + '</div></div>';
     }).join('');
   }
@@ -1344,7 +1354,10 @@
   }
 
   function renderAll() {
-    if (state) renderOpening();
+    if (state) {
+      renderOpening();
+      renderThrow();
+    }
     renderTable();
     renderSidePanels();
   }
@@ -1428,6 +1441,8 @@
       state = next;
       selectedTileUid = null;
       renderAll();
+      // Resume only at the live end of solo history. Earlier positions stay paused.
+      if (playMode === 'solo' && !state.redoStack.length && !state.puzzleId) scheduleAiIfNeeded();
     }
   }
 
@@ -1580,10 +1595,12 @@
     if (playMode !== 'p2p' || !activeTransport || !activeTransport.isHost || !state) return;
     for (const [peerId, info] of p2pPeers) {
       const targetSeat = info.role === 'spectator' ? -1 : info.seat;
+      const snapshot = makeSanitizedSnapshotForSeat(state, targetSeat);
+      if (state.phase === 'opening' && state.opening) snapshot.throwElapsed = performance.now() - throwStart;
       activeTransport.sendTo(peerId, {
         type: 'sync_state',
         waitingForStart,
-        state: makeSanitizedSnapshotForSeat(state, targetSeat),
+        state: snapshot,
         assignedSeat: info.seat,
         role: info.role,
         seatTypes: seatTypes.slice()
@@ -1723,16 +1740,26 @@
   function handleP2PMessage(msg, fromPeer) {
     if (waitingForStart && activeTransport?.isHost) return;
     if (!msg || !msg.type) return;
+    if (msg.type === 'roll_dice') {
+      const peer = p2pPeers.get(fromPeer);
+      if (activeTransport?.isHost && peer?.role === 'player' && peer.seat === state.dealerSeat &&
+          msg.throwId === state.throwId && isHumanSeat(peer.seat)) beginThrow();
+      return;
+    }
+    if (state?.phase === 'opening' && msg.type !== 'sync_state') return;
     if (msg.type === 'sync_state' && msg.state) {
       if (activeTransport?.isHost) return;
-      if (announcedPoints && state && msg.state.handNumber === state.handNumber && msg.state.roundWind === state.roundWind &&
+      if (msg.state.phase !== 'opening' && announcedPoints && state && msg.state.handNumber === state.handNumber && msg.state.roundWind === state.roundWind &&
           typeof msg.state.seq === 'number' && typeof state.seq === 'number' && msg.state.seq < state.seq) {
         return; // Drop out-of-order stale snapshot
       }
       const wasWaiting = waitingForStart;
       waitingForStart = Boolean(msg.waitingForStart);
       state = msg.state;
-      if (wasWaiting && !waitingForStart) $('modeDialog').close();
+      if (wasWaiting && !waitingForStart) {
+        $('pointNotice').close();
+        $('modeDialog').close();
+      }
       if (state.phase !== 'ended') resultMinimized = false;
       if (Array.isArray(msg.seatTypes) && msg.seatTypes.length === 4) seatTypes = msg.seatTypes.slice();
       if (msg.role === 'spectator' || msg.assignedSeat === -1) {
@@ -1743,6 +1770,7 @@
         p2pSeat = msg.assignedSeat;
       }
       viewingSeat = p2pSeat;
+      if (state.phase === 'opening' && !waitingForStart) setMobileTab('table');
       syncVisualCuesFromState();
       renderModeBadge();
       showRoomPoints(state.rules);
@@ -1901,6 +1929,138 @@
     return value[0] % n;
   }
 
+  // One authoritative throw per hand. Only public dice and seat information travel
+  // while the wall is still closed. A joining viewer resumes the current animation.
+  const THROW_MS = 4270;
+  let autoRollTimer = null, throwTimer = null, throwKey = '', throwSkipped = false;
+  let throwStart = 0;
+  const isTableHost = () => playMode !== 'p2p' || activeTransport?.isHost;
+
+  function stopThrow() {
+    clearTimeout(autoRollTimer);
+    clearTimeout(throwTimer);
+    autoRollTimer = throwTimer = null;
+    throwKey = '';
+    throwSkipped = false;
+    $('throwStage').hidden = true;
+  }
+
+  function beginThrow() {
+    if (!isTableHost() || waitingForStart || state.phase !== 'opening' || state.opening) return;
+    state.opening = C.wallOpening(rollDice(), state.wall.length, state.dealerSeat);
+    throwStart = performance.now();
+    syncAllP2PPeers();
+    renderAll();
+  }
+
+  function finishThrow() {
+    if (!isTableHost() || state.phase !== 'opening' || !state.opening) return;
+    stopThrow();
+    const table = state;
+    state = C.createNewHand({ ...table, dice: table.opening.dice });
+    state.controllerEpoch = table.controllerEpoch;
+    if (playMode === 'local' && state.phase === 'playing' && seatTypes.includes('human')) {
+      showPassCurtain(viewingSeat);
+    }
+    afterStateChange();
+  }
+
+  function windSummary() {
+    if (playMode === 'p2p' && p2pRole === 'spectator') return '';
+    const w = C.seatWindOf(state, viewingSeat);
+    const flowers = state.rules.withFlowers
+      ? '  ·  ' + t('tai_seatFlower') + ' ' + shortTileLabel(34 + w) + ' ' + shortTileLabel(38 + w) : '';
+    const wind = t('tai_seatWind') + ' ' + windLabel(w) + flowers;
+    return playMode === 'local' ? t('seatLabel', { n: viewingSeat + 1 }) + ' · ' + wind : wind;
+  }
+
+  function makeDice(values) {
+    const pips = ['', '5', '19', '159', '1379', '13579', '134679'];
+    return values.map(front => {
+      const top = [0,2,3,1,1,3,2][front];
+      const right = [0,3,1,2,5,6,4][front];
+      const faces = [front, 7 - front, top, 7 - top, right, 7 - right];
+      return '<div class="toss"><div class="cube">' + faces.map(n =>
+        '<span class="die-face d' + n + '">' + Array.from(pips[n], k =>
+          '<i style="grid-area:' + (1 + Math.floor((k - 1) / 3)) + '/' + (1 + (k - 1) % 3) + '"></i>').join('') +
+        '</span>').join('') + '</div></div>';
+    }).join('');
+  }
+
+  function paintThrow(ms) {
+    const o = state.opening;
+    const total = o?.skip || 0;
+    const counting = o && ms >= 1050 && ms < 2220;
+    const reveal = o && ms >= 2220;
+    const packet = reveal ? Math.max(0, Math.min(17, Math.floor((ms - 3110) / 65) + 1)) : 0;
+    const step = counting ? Math.min(total, 1 + Math.floor((ms - 1050) * total / 1170)) : 1;
+    const active = reveal ? (packet ? (state.dealerSeat + packet - 1) % 4 : o.side)
+      : (state.dealerSeat + step - 1) % 4;
+    for (let rel = 0; rel < 4; rel++) {
+      const seat = (viewingSeat + rel) % 4;
+      const chip = $('throwSeat' + rel);
+      chip.classList.toggle('lit', seat === active);
+      chip.classList.toggle('east', Boolean(reveal && seat === o.side));
+      const label = reveal ? windLabel(C.seatWindOf(state, seat)) : t('seatLabel', { n: seat + 1 });
+      const offset = (seat - state.dealerSeat + 4) % 4;
+      const taken = Math.min(16, 4 * Math.floor((packet + 3 - offset) / 4)) + Number(packet === 17 && !offset);
+      const me = rel === 0 && p2pRole !== 'spectator' && playMode !== 'local';
+      const name = (seat === state.dealerSeat ? t('dealerMark') + ' · ' : '') +
+        (me ? t('seatYouFmt', { wind: label }) : label) + (taken ? '  ×' + taken : '');
+      if (chip.textContent !== name) chip.textContent = name;
+      const rack = $('throwRack' + rel);
+      if (rack.childElementCount !== taken) rack.innerHTML = '<i></i>'.repeat(taken);
+    }
+    const human = isHumanSeat(state.dealerSeat);
+    const canRoll = human && isLocalControlSeat(state.dealerSeat);
+    const button = $('throwButton');
+    button.hidden = !o ? !canRoll : throwSkipped || ms >= THROW_MS;
+    button.textContent = t(o ? 'skipRoll' : 'rollDice');
+    $('throwTotal').textContent = o && ms >= 1000 ? o.dice.join(' + ') + ' = ' + total : windHand(state.roundWind, state.dealerSeat);
+    $('throwStatus').textContent = packet ? t('dealTiles') : reveal
+      ? t('eastWall') + ' · ' + t('seatLabel', { n: o.side + 1 })
+      : counting ? step + ' / ' + total
+      : t('pointDealer') + ' · ' + t('seatLabel', { n: state.dealerSeat + 1 }) + ' · ' + (human ? t('human') : t('ai'));
+    const summary = reveal ? windSummary() : !o && !canRoll ? t('waitRoll') : '';
+    if ($('throwSummary').textContent !== summary) $('throwSummary').textContent = summary;
+    $('throwStage').classList.toggle('settled', throwSkipped);
+  }
+
+  function renderThrow() {
+    if (state.phase !== 'opening' || waitingForStart || (!isTableHost() && !announcedPoints)) {
+      if (throwKey) stopThrow();
+      return;
+    }
+    const key = state.throwId + (state.opening ? '-roll' : '-ready');
+    if (key !== throwKey) {
+      stopThrow();
+      throwKey = key;
+      $('throwStage').hidden = false;
+      $('throwDice').classList.toggle('rolling', Boolean(state.opening));
+      $('throwDice').innerHTML = makeDice(state.opening?.dice || [1, 4, 6]);
+      if (state.opening && !isTableHost()) {
+        const elapsed = Math.min(THROW_MS, Math.max(0, state.throwElapsed || 0));
+        throwStart = performance.now() - elapsed;
+        for (const animation of $('throwDice').getAnimations({ subtree: true })) animation.currentTime = elapsed;
+      }
+    }
+    clearTimeout(autoRollTimer);
+    clearTimeout(throwTimer);
+    if (!state.opening) {
+      paintThrow(0);
+      if (isTableHost() && !isHumanSeat(state.dealerSeat)) autoRollTimer = setTimeout(beginThrow, 430);
+      return;
+    }
+    function tick() {
+      if (key !== throwKey) return;
+      const ms = performance.now() - throwStart;
+      if (ms >= THROW_MS && isTableHost()) { finishThrow(); return; }
+      if (!throwSkipped) paintThrow(ms);
+      if (ms < THROW_MS) throwTimer = setTimeout(tick, 30);
+    }
+    tick();
+  }
+
   function rollDice() {
     return Array.from({ length: 3 }, () => drawIndex(6) + 1);
   }
@@ -1923,20 +2083,16 @@
     return seat ?? -1;
   }
 
-  function openSeatName(seat) {
-    return windLabel((seat - state.dealerSeat + 4) % 4);
-  }
-
   function openingText(compact = false) {
     const o = state?.opening;
-    if (!o || !Array.isArray(o.dice)) return '';
+    if (state?.phase === 'opening' || !o || !Array.isArray(o.dice)) return '';
     const roll = o.dice.map(n => '⚀⚁⚂⚃⚄⚅'[n - 1]).join('');
-    const first = openSeatName(o.firstSeat) + ' #' + o.firstStack;
-    if (compact) return roll + ' · ' + first;
+    const first = seatDisplayName(o.firstSeat) + ' #' + o.firstStack;
+    if (compact) return roll + ' · ' + windLabel(C.seatWindOf(state, o.firstSeat)) + ' #' + o.firstStack;
     const total = o.dice.reduce((sum, n) => sum + n, 0);
     return t('pointDealer') + ' · ' + seatDisplayName(state.dealerSeat) + '\n' +
-      roll + '  ' + o.dice.join('+') + ' = ' + total + '\n' + t('wallBreak') + ' · ' + openSeatName(o.side) + ' − ' + o.skip +
-      '\n' + t('firstStack') + ' · ' + first;
+      roll + '  ' + o.dice.join('+') + ' = ' + total + '\n' + t('wallBreak') + ' · ' + seatDisplayName(o.side) + ' − ' + o.skip +
+      '\n' + t('firstStack') + ' · ' + first + '\n' + windSummary();
   }
 
   function renderOpening() {
@@ -1951,6 +2107,19 @@
   }
 
   function bindOpening() {
+    $('throwButton').addEventListener('click', () => {
+      if (state.phase !== 'opening' || waitingForStart) return;
+      if (state.opening) {
+        if (isTableHost() && !p2pPeers.size) finishThrow();
+        else {
+          throwSkipped = true;
+          paintThrow(THROW_MS);
+        }
+      } else if (isLocalControlSeat(state.dealerSeat)) {
+        if (isTableHost()) beginThrow();
+        else activeTransport.broadcast({ type: 'roll_dice', throwId: state.throwId });
+      }
+    });
     $('openingInfo').addEventListener('click', () => showPointDetails(state.rules));
     $('roomBegin').addEventListener('click', () => {
       if (!activeTransport?.isHost || !waitingForStart) return;
@@ -2001,6 +2170,7 @@
   function pointGuide(rules) {
     const example = [
       ['menqing', 1], ['zimo', 1], ['menqingZimo', rules.menqingBonus3 ? 3 : 2],
+      ...(rules.withFlowers ? [['seatFlower', 1], ['sevenFlowers', 8], ['eightFlowers', 8]] : []),
       ['roundWind', 1], ['seatWind', 1], ['sanyuan', 1], ['hunyise', 4], ['qingyise', 8]
     ].map(([name, n]) => t('tai_' + name) + ' +' + n);
     const bonus = C.dealerTaiValue(state.streak, rules);
@@ -2268,6 +2438,7 @@
       viewingSeat = 0;
       seatTypes = ['human', 'ai', 'ai', 'ai'];
       playMode = 'solo';
+      if (state?.phase === 'opening') { startNewHand({ rules: prefs.rules }); return; }
       renderModeBadge();
       renderAll();
       scheduleAiIfNeeded();
@@ -2282,6 +2453,7 @@
       playMode = 'solo';
       $('p2pRoomInfo').hidden = true;
       $('p2pLeaveRow').hidden = true;
+      if (state?.phase === 'opening') { startNewHand({ rules: prefs.rules }); return; }
       renderModeBadge();
       renderAll();
     });
@@ -2296,13 +2468,13 @@
     });
 
     $('ioBtn').addEventListener('click', () => {
-      $('ioTextarea').value = state ? C.exportRecordText(state) : '';
+      $('ioTextarea').value = state && state.phase !== 'opening' ? C.exportRecordText(state) : '';
       $('ioStatus').textContent = '';
       $('ioDialog').showModal();
     });
     $('ioCopyBtn').addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText($('ioTextarea').value);
+        await copyWithFallback($('ioTextarea').value);
         showToast(t('copied'));
       } catch {
         $('ioTextarea').select();
@@ -2337,7 +2509,7 @@
 
     $('shareCopyLinkBtn').addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText($('shareUrlInput').value);
+        await copyWithFallback($('shareUrlInput').value);
         showToast(t('copied'));
       } catch {
         $('shareUrlInput').select();
@@ -2345,10 +2517,10 @@
     });
     $('shareCopyRecordBtn').addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText(C.exportRecordText(state));
+        await copyWithFallback(C.exportRecordText(state));
         showToast(t('copied'));
       } catch {
-        showToast(t('ioError'));
+        showToast(t('copyFailed'));
       }
     });
     $('shareNativeBtn').addEventListener('click', async () => {
@@ -2434,7 +2606,7 @@
         document.querySelectorAll('dialog[open]').forEach(d => d.close());
         return;
       }
-      if (inField || document.querySelector('dialog[open]')) return;
+      if (inField || Array.from(document.querySelectorAll('dialog')).some(dialog => dialog.open)) return;
       if ((e.ctrlKey || e.metaKey) && !e.altKey) {
         const k = e.key.toLowerCase();
         if (k === 'z' && !e.shiftKey) { e.preventDefault(); handleUndo(); return; }
@@ -2492,6 +2664,7 @@
       selected: selectedTileUid,
       room: p2pRoomCode,
       dealerSeat: state?.dealerSeat,
+      opening: state?.opening ? { ...state.opening, dice: state.opening.dice.slice() } : null,
       p2pSeat,
       p2pRole,
       seatTypes: seatTypes.slice(),
@@ -2546,3 +2719,26 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
 })();
+
+async function copyWithFallback(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch {
+    // Clipboard access can be unavailable even on a secure origin.
+  }
+  const active = document.activeElement;
+  const field = document.createElement('textarea');
+  field.readOnly = true;
+  field.value = text;
+  field.style.cssText = 'position:fixed;inset:0 auto auto 0;opacity:0;font-size:16px';
+  (active?.closest('dialog[open]') || document.body).append(field);
+  try {
+    field.focus({ preventScroll: true });
+    field.select();
+    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+  } finally {
+    field.remove();
+    active?.focus({ preventScroll: true });
+  }
+}
