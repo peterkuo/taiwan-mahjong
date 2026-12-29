@@ -72,3 +72,7 @@ node tools/test-e2e-edge.mjs
 - 線上 P2P 跨裝置目前依賴 PeerJS 免費公共信令伺服器（WebRTC DataChannel 本身零伺服器）；離線版停用線上對戰。
 - 後續若需納入 `webApps` 公開清單，待正式推上 GitHub Pages 後執行 `publish-app.mjs taiwan-mahjong --publish --queue` 投遞。
 - 麻將家族下一款建議：`riichi-mahjong`（立直麻將）或 `sichuan-mahjong`（血戰到底），可直接複用 `mahjong-tiles.js`、`mental-poker.js`、`p2p-net.js`、`qr.js`。
+
+## v007 回歸檢查
+
+支援分開設定底分與每台點數。保留快速組合，新增放銃、自摸及莊家試算，開房採本桌設定，舊牌譜仍依原分值結算。桌心與剩牌旁依莊位顯示風局，連莊不進位。點桌規查看常見台數與計分。

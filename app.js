@@ -50,7 +50,7 @@
         showIndex: prefs.showIndex,
         pace: prefs.pace,
         aiLevel: prefs.aiLevel,
-        rules: state ? state.rules : prefs.rules,
+        rules: prefs.rules,
         scoresSolo: prefs.scoresSolo,
         scoresMulti: prefs.scoresMulti
       };
@@ -412,6 +412,14 @@
     return T.tileCode(tIdx);
   }
 
+  // handNumber is cumulative and includes dealer repeats. A wind has four seats.
+  function windHand(wind, dealer) {
+    const n = 1 + (dealer - (state.initialDealerSeat ?? 0) + 4) % 4;
+    const label = windLabel(wind);
+    if (getActiveLang().startsWith('zh')) return label + '一二三四'[n - 1] + '局';
+    return label + n;
+  }
+
   function windLabel(w) {
     const lang = getActiveLang();
     return (lang === 'zh-TW' || lang === 'zh-CN' || lang === 'ja') ? WIND_CHARS[w % 4] : WIND_EN[w % 4];
@@ -665,7 +673,7 @@
       mq: mqLabel,
       ligu: liguLabel
     });
-    $('wallMeta').textContent = `${windLabel(state.roundWind)}${state.handNumber} · ${remWall}`;
+    $('wallMeta').textContent = `${windHand(state.roundWind, state.dealerSeat)} · ${remWall}`;
 
     const cb = $('cryptoBadge');
     if (cb) {
@@ -677,7 +685,7 @@
       }
     }
 
-    $('compassWind').textContent = windLabel(state.roundWind);
+    $('compassWind').textContent = windHand(state.roundWind, state.dealerSeat);
     $('compassWall').textContent = String(remWall);
     const cs = $('compassStreak');
     if (cs) {
@@ -1507,7 +1515,7 @@
   function syncModeDialogFromState() {
     const r = state ? state.rules : prefs.rules;
     $('rWinds').value = String(r.winds);
-    $('rPoints').value = `${r.basePts}/${r.taiPts}`;
+    fillPoints(r);
     $('rIronWall').value = String(r.ironWall);
     $('rStreakFormula').value = r.streakFormula;
     $('rWithFlowers').checked = r.withFlowers;
@@ -1540,7 +1548,7 @@
   }
 
   function readRulesFromDialog() {
-    const [basePts, taiPts] = $('rPoints').value.split('/').map(Number);
+    const { basePts, taiPts } = pointDraft();
     return C.normalizeRules({
       withFlowers: $('rWithFlowers').checked,
       ironWall: Number($('rIronWall').value),
@@ -1572,6 +1580,9 @@
   }
 
   function startP2P(opts) {
+    if (opts.isHost && !$('modeDialog').open) syncModeDialogFromState();
+    if (opts.isHost && !updatePointPreview(true)) return;
+    announcedPoints = '';
     if (!P2P) { showToast(t('onlineOnly')); return; }
     if (activeTransport) { activeTransport.close(); activeTransport = null; }
     p2pPeers.clear();
@@ -1639,8 +1650,9 @@
     });
     activeTransport = transport;
     transport.start();
+    lockTablePoints(true);
     if (opts.isHost) {
-      startNewHand({ rules: prefs.rules, useCrypto: true });
+      startNewHand({ rules: readRulesFromDialog(), useCrypto: true });
     }
     const resDismiss = $('resultDismissBtn');
     if (resDismiss) resDismiss.setAttribute('aria-label', t('close'));
@@ -1699,11 +1711,12 @@
   function handleP2PMessage(msg, fromPeer) {
     if (!msg || !msg.type) return;
     if (msg.type === 'sync_state' && msg.state) {
-      if (state && msg.state.handNumber === state.handNumber && msg.state.roundWind === state.roundWind &&
+      if (announcedPoints && state && msg.state.handNumber === state.handNumber && msg.state.roundWind === state.roundWind &&
           typeof msg.state.seq === 'number' && typeof state.seq === 'number' && msg.state.seq < state.seq) {
         return; // Drop out-of-order stale snapshot
       }
       state = msg.state;
+      showRoomPoints(state.rules);
       if (state.phase !== 'ended') resultMinimized = false;
       if (Array.isArray(msg.seatTypes) && msg.seatTypes.length === 4) seatTypes = msg.seatTypes.slice();
       if (msg.role === 'spectator' || msg.assignedSeat === -1) {
@@ -1814,7 +1827,115 @@
     }
   }
 
+  // Draft points are isolated from the hand until a new game or room starts.
+  const pointFields = ["basePts","taiPts"];
+  let announcedPoints = '';
+  function pointDraft() {
+    const values = {};
+    for (const key of pointFields) values[key] = $('points-' + key).valueAsNumber;
+    return values;
+  }
+
+  function pointExample(values) {
+    const { basePts, taiPts } = values;
+    const pay = isZimo => C.computePointDeltas([{ seat: 1, tai: 3, isZimo }], 2, 0, 0, values);
+    const draw = pay(true);
+    return t('pointRon') + ' · ' + basePts + ' + 3 × ' + taiPts + ' = ' + -pay(false)[2] +
+      '\n' + t('pointDraw') + ' · ' + -draw[2] + ' / ' + -draw[3] + ' / ' + t('pointDealer') + ' ' + -draw[0];
+  }
+
+  function updatePointPreview(report = false) {
+    const values = pointDraft();
+    const first = pointFields.find(key => !C.validTablePoint(key, values[key]));
+    for (const key of pointFields) {
+      const input = $('points-' + key);
+      input.setAttribute('aria-invalid', String(!C.validTablePoint(key, values[key])));
+    }
+    $('pointPicks').querySelectorAll('button').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.values === pointFields.map(k => values[k]).join('/')));
+    });
+    if (first) {
+      const input = $('points-' + first);
+      $('pointPreview').textContent = input.labels[0].querySelector('span').textContent + ' · ' +
+        t('pointInteger') + ' (' + input.min + '–' + input.max + (input.step > 1 ? ', ×' + input.step : '') + ')';
+      if (report) {
+        input.scrollIntoView({block: 'center'});
+        input.focus({preventScroll: true});
+        input.reportValidity();
+      }
+      return false;
+    }
+    $('pointPreview').textContent = t('pointExample') + ' · ' + pointExample(values);
+    return true;
+  }
+
+  function fillPoints(rules) {
+    for (const key of pointFields) $('points-' + key).value = rules[key];
+    updatePointPreview();
+  }
+
+  function bindTablePoints() {
+    $('ruleTag').addEventListener('click', () => { if (state) showPointDetails(state.rules); });
+    const changed = () => {
+      updatePointPreview();
+      document.querySelectorAll('#presetSegRow .seg-btn').forEach(btn => btn.classList.remove('active'));
+    };
+    $('pointCard').addEventListener('input', changed);
+    $('pointPicks').querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const fields = btn.dataset.values.split('/');
+        pointFields.forEach((key, i) => { $('points-' + key).value = fields[i]; });
+        changed();
+      });
+    });
+    $('pointAccept').addEventListener('click', () => $('pointNotice').close());
+    for (const id of ['disconnectBtn', 'leaveToAiBtn']) {
+      $(id)?.addEventListener('click', () => {
+        announcedPoints = '';
+        lockTablePoints(false);
+      });
+    }
+  }
+
+  function lockTablePoints(locked) {
+    $('pointCard').disabled = locked;
+    $('createRoomBtn').disabled = locked;
+    $('applyModeBtn').disabled = locked;
+    document.querySelectorAll('#presetSegRow button').forEach(b => { b.disabled = locked; });
+  }
+
+  function pointGuide(rules) {
+    const example = [
+      ['menqing', 1], ['zimo', 1], ['menqingZimo', rules.menqingBonus3 ? 3 : 2],
+      ['roundWind', 1], ['seatWind', 1], ['sanyuan', 1], ['hunyise', 4], ['qingyise', 8]
+    ].map(([name, n]) => t('tai_' + name) + ' +' + n);
+    const bonus = C.dealerTaiValue(state.streak, rules);
+    return windHand(state.roundWind, state.dealerSeat) + ' · ' + t('pointDealer') + ' ' +
+      seatDisplayName(state.dealerSeat) + ' +' + bonus + '\n' +
+      t('ruleStreak') + ' · ' + t(rules.streakFormula === '2n+1' ? 'streak2n1' : 'streak2n') +
+      '\n\n' + t('pointExample') + '\n' + example.join('  ·  ');
+  }
+
+  function showPointDetails(rules) {
+    $('pointTerms').textContent = pointFields.map(key => {
+      const label = $('points-' + key).labels[0].querySelector('span').textContent;
+      return label + ' ' + rules[key];
+    }).join(' · ') + '\n' + t('pointExample') + ' · ' + pointExample(rules) + '\n\n' + pointGuide(rules);
+    if (!$('pointNotice').open) $('pointNotice').showModal();
+  }
+
+  function showRoomPoints(rules) {
+    const signature = C.encodeRules(rules);
+    if (signature === announcedPoints) return;
+    announcedPoints = signature;
+    fillPoints(rules);
+    lockTablePoints(true);
+    showPointDetails(rules);
+  }
+
+
   function wireEvents() {
+    bindTablePoints();
     $('language').addEventListener('change', e => {
       prefs.lang = e.target.value;
       savePrefs();
@@ -1987,7 +2108,7 @@
         const p = C.RULE_PRESETS[btn.dataset.preset];
         if (!p) return;
         $('rWinds').value = String(p.winds);
-        $('rPoints').value = `${p.basePts}/${p.taiPts}`;
+        fillPoints(p);
         $('rIronWall').value = String(p.ironWall);
         $('rStreakFormula').value = p.streakFormula;
         $('rWithFlowers').checked = p.withFlowers;
@@ -2001,6 +2122,7 @@
     });
 
     $('applyModeBtn').addEventListener('click', () => {
+      if (!document.querySelector('#modeSegRow [data-mode="puzzle"].active') && !updatePointPreview(true)) return;
       const modeBtnActive = document.querySelector('#modeSegRow .seg-btn.active');
       const chosenMode = modeBtnActive ? modeBtnActive.dataset.mode : 'solo';
       if (chosenMode === 'puzzle') {

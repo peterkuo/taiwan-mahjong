@@ -1008,6 +1008,34 @@ const messages = {
   }
 })();
 
+// R250: virtual table points.
+{
+  const keys = ["pointTitle","pointBase","pointTai","pointExample","pointInteger","pointTable","pointOK","pointRon","pointDraw","pointDealer"];
+  const labels = {
+    "en": ["Virtual points","Base points","Points per tai","Example","Whole numbers only","Table rules","Confirm","Discard win","Self-draw","Dealer"],
+    "zh-TW": ["虛擬點數","底分","每台點數","試算","請輸入整數","本桌規則","確認","放槍","自摸","莊家"],
+    "zh-CN": ["虚拟点数","底分","每台点数","试算","请输入整数","本桌规则","确认","放铳","自摸","庄家"],
+    "ja": ["仮想点数","基本点","1台の点数","計算例","整数を入力してください","卓のルール","確認","ロン","ツモ","親"],
+    "ko": ["가상 점수","기본 점수","대당 점수","계산 예시","정수를 입력하세요","테이블 규칙","확인","론","쯔모","친"],
+    "es": ["Puntos virtuales","Puntos base","Puntos por tai","Ejemplo","Solo enteros","Reglas de la mesa","Confirmar","Por descarte","Robo propio","Repartidor"],
+    "pt": ["Pontos virtuais","Pontos base","Pontos por tai","Exemplo","Apenas inteiros","Regras da mesa","Confirmar","Por descarte","Compra própria","Distribuidor"],
+    "fr": ["Points virtuels","Points de base","Points par tai","Exemple","Entiers uniquement","Règles de la table","Confirmer","Sur défausse","Pioche personnelle","Donneur"],
+    "de": ["Virtuelle Punkte","Grundpunkte","Punkte pro Tai","Beispiel","Nur ganze Zahlen","Tischregeln","Bestätigen","Abwurf","Selbst gezogen","Geber"],
+    "it": ["Punti virtuali","Punti base","Punti per tai","Esempio","Solo numeri interi","Regole del tavolo","Conferma","Su scarto","Pesca propria","Mazziere"],
+    "ru": ["Виртуальные очки","Базовые очки","Очки за тай","Пример","Только целые числа","Правила стола","Подтвердить","Со сброса","Самовзятие","Дилер"],
+    "tr": ["Sanal puanlar","Taban puan","Tai başına puan","Örnek","Yalnızca tam sayılar","Masa kuralları","Onayla","Atılan taş","Kendi çekişi","Dağıtıcı"],
+    "ar": ["نقاط افتراضية","النقاط الأساسية","نقاط لكل تاي","مثال","أعداد صحيحة فقط","قواعد الطاولة","تأكيد","من رمية","سحب ذاتي","الموزع"],
+    "hi": ["आभासी अंक","आधार अंक","प्रति ताई अंक","उदाहरण","केवल पूर्णांक","मेज़ के नियम","पुष्टि करें","छोड़ी गई टाइल","खुद निकाली टाइल","डीलर"],
+    "bn": ["ভার্চুয়াল পয়েন্ট","ভিত্তি পয়েন্ট","প্রতি তাই পয়েন্ট","উদাহরণ","শুধু পূর্ণসংখ্যা","টেবিলের নিয়ম","নিশ্চিত করুন","ফেলা টাইল","নিজে তোলা","ডিলার"],
+    "id": ["Poin virtual","Poin dasar","Poin per tai","Contoh","Bilangan bulat saja","Aturan meja","Konfirmasi","Dari buangan","Ambil sendiri","Pembagi"],
+    "vi": ["Điểm ảo","Điểm cơ bản","Điểm mỗi đài","Ví dụ","Chỉ nhập số nguyên","Luật bàn","Xác nhận","Ăn quân đánh ra","Tự bốc","Nhà cái"],
+    "th": ["แต้มเสมือน","แต้มพื้นฐาน","แต้มต่อไท","ตัวอย่าง","จำนวนเต็มเท่านั้น","กติกาโต๊ะ","ยืนยัน","ชนะจากไพ่ทิ้ง","จั่วเอง","เจ้ามือ"]
+  };
+  for (const [lang, dict] of Object.entries(messages)) {
+    keys.forEach((key, i) => { dict[key] = labels[lang][i]; });
+  }
+}
+
 function detectLanguage(list, single) {
   const candidates = Array.isArray(list) && list.length ? list : (single ? [single] : []);
   for (const raw of candidates) {

@@ -39,15 +39,22 @@
     casualFast: Object.assign({}, DEFAULT_RULES, { winds: 1, basePts: 100, taiPts: 20, allowLigu: true })
   };
 
+  function validTablePoint(key, value) {
+    if (!Number.isSafeInteger(value)) return false;
+    if (key === 'basePts') return value >= 0 && value <= 99999;
+    if (key === 'taiPts') return value >= 1 && value <= 99999;
+    return false;
+  }
+
   function normalizeRules(r) {
     const o = Object.assign({}, DEFAULT_RULES, r || {});
     o.withFlowers = Boolean(o.withFlowers);
     o.ironWall = [0, 8, 12, 16].includes(Number(o.ironWall)) ? Number(o.ironWall) : 16;
     o.winds = [1, 2, 4].includes(Number(o.winds)) ? Number(o.winds) : 4;
-    const validBases = [50, 100, 300, 500];
-    o.basePts = validBases.includes(Number(o.basePts)) ? Number(o.basePts) : 100;
-    const validTais = [10, 20, 50, 100, 200];
-    o.taiPts = validTais.includes(Number(o.taiPts)) ? Number(o.taiPts) : 20;
+    if (typeof o.basePts === 'string' && /^[0-9]+$/.test(o.basePts)) o.basePts = Number(o.basePts);
+    o.basePts = validTablePoint('basePts', o.basePts) ? o.basePts : DEFAULT_RULES.basePts;
+    if (typeof o.taiPts === 'string' && /^[0-9]+$/.test(o.taiPts)) o.taiPts = Number(o.taiPts);
+    o.taiPts = validTablePoint('taiPts', o.taiPts) ? o.taiPts : DEFAULT_RULES.taiPts;
     o.menqingBonus3 = Boolean(o.menqingBonus3);
     o.streakFormula = o.streakFormula === '2n' ? '2n' : '2n+1';
     o.multiRon = Boolean(o.multiRon);
@@ -1568,6 +1575,7 @@
     DEFAULT_RULES,
     RULE_PRESETS,
     PUZZLES,
+    validTablePoint,
     normalizeRules,
     detectPreset,
     encodeRules,

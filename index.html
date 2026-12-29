@@ -57,7 +57,7 @@
         <div class="table-felt">
           <!-- Compact Status Strip -->
           <div class="table-meta-bar">
-            <span id="ruleTag" class="rule-tag">144 · 100/20 · 3-Tai MQ</span>
+            <button type="button" id="ruleTag" class="rule-tag" aria-haspopup="dialog">144 · 100/20 · 3-Tai MQ</button>
             <span id="wallMeta" class="wall-meta" dir="ltr">E1 · Wall 63</span>
             <span id="cryptoBadge" class="crypto-badge" hidden></span>
             <button id="tileIndexToggle" type="button" class="table-chip-btn" aria-pressed="true" data-text="indexShort">1m</button>
@@ -311,6 +311,12 @@
   </dialog>
 
   <!-- Mode / Rules / P2P Dialog -->
+  <dialog id="pointNotice" class="modal-dialog" aria-labelledby="pointTitle">
+    <h2 id="pointTitle" data-text="pointTable">Table rules</h2>
+    <div class="point-terms" id="pointTerms"></div>
+    <button type="button" class="act-btn primary" id="pointAccept" data-text="pointOK">Confirm</button>
+  </dialog>
+
   <dialog id="modeDialog" class="modal-dialog wide" aria-labelledby="modeDialogTitle">
     <div class="dialog-head">
       <h2 id="modeDialogTitle" data-text="modeMenu">☰ Mode &amp; Rules</h2>
@@ -370,20 +376,30 @@
           <button type="button" class="seg-btn" data-preset="taiwanLigu" data-text="presetLigu">Ligu + Multi-Ron</button>
           <button type="button" class="seg-btn" data-preset="casualFast" data-text="presetFast">1-Wind Fast</button>
         </div>
+        <fieldset class="point-card" id="pointCard">
+          <legend data-text="pointTitle">Virtual points</legend>
+          <div class="point-picks" id="pointPicks">
+            <button type="button" data-values="100/20" dir="ltr">100 / 20</button>
+            <button type="button" data-values="300/100" dir="ltr">300 / 100</button>
+            <button type="button" data-values="50/10" dir="ltr">50 / 10</button>
+            <button type="button" data-values="500/200" dir="ltr">500 / 200</button>
+          </div>
+          <div class="point-fields">
+            <label><span data-text="pointBase"></span>
+              <input class="ctrl-select" id="points-basePts" type="number" inputmode="numeric" min="0" max="99999" step="1" required dir="ltr" aria-describedby="pointPreview">
+            </label>
+            <label><span data-text="pointTai"></span>
+              <input class="ctrl-select" id="points-taiPts" type="number" inputmode="numeric" min="1" max="99999" step="1" required dir="ltr" aria-describedby="pointPreview">
+            </label>
+          </div>
+          <output id="pointPreview" aria-live="polite"></output>
+        </fieldset>
         <div class="rules-grid">
           <label class="field-check"><span data-text="ruleWinds">Game length</span>
             <select id="rWinds" class="ctrl-select">
               <option value="4" data-text="winds4">4 Winds (16+)</option>
               <option value="2" data-text="winds2">2 Winds (8+)</option>
               <option value="1" data-text="winds1">1 Wind (4+)</option>
-            </select>
-          </label>
-          <label class="field-check"><span data-text="rulePoints">Virtual base / tai</span>
-            <select id="rPoints" class="ctrl-select">
-              <option value="100/20">100 / 20</option>
-              <option value="300/100">300 / 100</option>
-              <option value="50/10">50 / 10</option>
-              <option value="500/200">500 / 200</option>
             </select>
           </label>
           <label class="field-check"><span data-text="ruleIronWall">Exhaustive draw wall</span>
