@@ -1036,6 +1036,33 @@ const messages = {
   }
 }
 
+// Public wall and room information.
+{
+  const labels = {
+    "en": ["Wall break","First stack from right","Start hand","Waiting for host"],
+    "zh-TW": ["開門牆 · 右起跳過墩數","起牌牆 · 右起第幾墩","開始發牌","等待房主開局"],
+    "zh-CN": ["开门牌墙 · 从右跳过的墩数","起牌墙 · 从右第几墩","开始发牌","等待房主开局"],
+    "ja": ["開門・右から飛ばす幢数","取り出し位置・右から","対局開始","親の開始待ち"],
+    "ko": ["개문 위치","오른쪽부터 시작 위치","시작","방장 대기 중"],
+    "es": ["Corte del muro","Pila desde la derecha","Comenzar","Esperando al anfitrión"],
+    "pt": ["Corte do muro","Pilha da direita","Começar","Aguardando o anfitrião"],
+    "fr": ["Ouverture du mur","Pile depuis la droite","Commencer","En attente de l’hôte"],
+    "de": ["Mauerdurchbruch","Stapel von rechts","Spiel starten","Warte auf Gastgeber"],
+    "it": ["Apertura del muro","Pila da destra","Inizia","In attesa dell’ospite"],
+    "ru": ["Разрыв стены","Стопка справа","Начать","Ожидание ведущего"],
+    "tr": ["Duvar açıklığı","Sağdan ilk yığın","Başla","Kurucu bekleniyor"],
+    "ar": ["فتح الجدار","الرصة من اليمين","بدء اللعب","بانتظار المضيف"],
+    "hi": ["दीवार खोलें","दाईं ओर से ढेर","शुरू करें","मेज़बान की प्रतीक्षा"],
+    "bn": ["দেয়াল খোলা","ডান দিক থেকে স্তূপ","শুরু করুন","হোস্টের অপেক্ষা"],
+    "id": ["Bukaan dinding","Tumpukan dari kanan","Mulai","Menunggu tuan rumah"],
+    "vi": ["Mở tường","Chồng từ bên phải","Bắt đầu","Chờ chủ phòng"],
+    "th": ["เปิดกำแพง","กองจากขวา","เริ่มเล่น","รอเจ้าของห้อง"]
+  };
+  for (const [lang, dict] of Object.entries(messages)) {
+    [dict.wallBreak, dict.firstStack, dict.roomStart, dict.waitHost] = labels[lang];
+  }
+}
+
 function detectLanguage(list, single) {
   const candidates = Array.isArray(list) && list.length ? list : (single ? [single] : []);
   for (const raw of candidates) {

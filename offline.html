@@ -1587,6 +1587,19 @@ button.rule-tag::after { content: " ⓘ"; }
 @media (min-width: 640px) {
   .point-picks:has(button:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+#openingInfo {
+  flex: none; font-size: .78rem; line-height: 1.35; font-weight: 700;
+  letter-spacing: .01em; padding: 2px 6px; color: inherit;
+}
+#roomBegin { width: 100%; min-height: 44px; margin-top: 8px; }
+#roomWait { padding: 8px 0; text-align: center; }
+.table-meta-bar .rule-tag { min-width: 0; }
+@media (max-width: 480px) {
+  .table-meta-bar { gap: 3px; }
+  .table-meta-bar .crypto-badge { min-width: 0; }
+  #openingInfo { padding-inline: 3px; font-size: .72rem; }
+}
 </style>
 </head>
 <body>
@@ -1617,6 +1630,7 @@ button.rule-tag::after { content: " ⓘ"; }
         <div class="table-felt">
           <!-- Compact Status Strip -->
           <div class="table-meta-bar">
+            <button type="button" class="rule-tag" id="openingInfo" aria-haspopup="dialog" hidden></button>
             <button type="button" id="ruleTag" class="rule-tag" aria-haspopup="dialog">144 · 100/20 · 3-Tai MQ</button>
             <span id="wallMeta" class="wall-meta" dir="ltr">E1 · Wall 63</span>
             <span id="cryptoBadge" class="crypto-badge" hidden></span>
@@ -1920,6 +1934,8 @@ button.rule-tag::after { content: " ⓘ"; }
             </select>
           </div>
           <div id="p2pRoomInfo" class="p2p-room-info" hidden></div>
+          <button id="roomBegin" type="button" class="act-btn primary" hidden data-text="roomStart">Start</button>
+          <div id="roomWait" hidden data-text="waitHost"></div>
           <div class="p2p-leave-row" id="p2pLeaveRow" hidden>
             <button id="p2pInviteBtn" type="button" class="mini-btn primary-mini" data-text="inviteQr">Invite / QR</button>
             <button id="leaveToAiBtn" type="button" class="mini-btn" data-text="leaveToAi">Leave (AI Takeover)</button>
@@ -2139,7 +2155,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v007';
+const RELEASE = 'v008';
 </script>
 <script>
 'use strict';
@@ -3177,6 +3193,33 @@ const messages = {
   };
   for (const [lang, dict] of Object.entries(messages)) {
     keys.forEach((key, i) => { dict[key] = labels[lang][i]; });
+  }
+}
+
+// Public wall and room information.
+{
+  const labels = {
+    "en": ["Wall break","First stack from right","Start hand","Waiting for host"],
+    "zh-TW": ["開門牆 · 右起跳過墩數","起牌牆 · 右起第幾墩","開始發牌","等待房主開局"],
+    "zh-CN": ["开门牌墙 · 从右跳过的墩数","起牌墙 · 从右第几墩","开始发牌","等待房主开局"],
+    "ja": ["開門・右から飛ばす幢数","取り出し位置・右から","対局開始","親の開始待ち"],
+    "ko": ["개문 위치","오른쪽부터 시작 위치","시작","방장 대기 중"],
+    "es": ["Corte del muro","Pila desde la derecha","Comenzar","Esperando al anfitrión"],
+    "pt": ["Corte do muro","Pilha da direita","Começar","Aguardando o anfitrião"],
+    "fr": ["Ouverture du mur","Pile depuis la droite","Commencer","En attente de l’hôte"],
+    "de": ["Mauerdurchbruch","Stapel von rechts","Spiel starten","Warte auf Gastgeber"],
+    "it": ["Apertura del muro","Pila da destra","Inizia","In attesa dell’ospite"],
+    "ru": ["Разрыв стены","Стопка справа","Начать","Ожидание ведущего"],
+    "tr": ["Duvar açıklığı","Sağdan ilk yığın","Başla","Kurucu bekleniyor"],
+    "ar": ["فتح الجدار","الرصة من اليمين","بدء اللعب","بانتظار المضيف"],
+    "hi": ["दीवार खोलें","दाईं ओर से ढेर","शुरू करें","मेज़बान की प्रतीक्षा"],
+    "bn": ["দেয়াল খোলা","ডান দিক থেকে স্তূপ","শুরু করুন","হোস্টের অপেক্ষা"],
+    "id": ["Bukaan dinding","Tumpukan dari kanan","Mulai","Menunggu tuan rumah"],
+    "vi": ["Mở tường","Chồng từ bên phải","Bắt đầu","Chờ chủ phòng"],
+    "th": ["เปิดกำแพง","กองจากขวา","เริ่มเล่น","รอเจ้าของห้อง"]
+  };
+  for (const [lang, dict] of Object.entries(messages)) {
+    [dict.wallBreak, dict.firstStack, dict.roomStart, dict.waitHost] = labels[lang];
   }
 }
 
@@ -5286,6 +5329,36 @@ if (typeof module !== 'undefined' && module.exports) {
     };
   }
 
+  // Relative to East, seat order is counter-clockwise. The wall runs clockwise.
+  function wallOpening(dice, size, dealerSeat) {
+    if (!Array.isArray(dice) || dice.length !== 3 ||
+        !dice.every(n => Number.isInteger(n) && n >= 1 && n <= 6)) throw new RangeError('Invalid dice');
+    const total = dice.reduce((a, b) => a + b, 0);
+    const side = (total - 1) % 4;
+    const skip = total;
+    const stacks = size === 108 ? [14, 13, 14, 13] : Array(4).fill(size / 8);
+    let offset = 0;
+    for (let w = 0; w !== side; w = (w + 3) % 4) offset += stacks[w];
+    let first = side;
+    let index = skip;
+    while (index >= stacks[first]) {
+      index -= stacks[first];
+      first = (first + 3) % 4;
+    }
+    return {
+      dice: dice.slice(), side: (dealerSeat + side) % 4, skip,
+      firstSeat: (dealerSeat + first) % 4, firstStack: index + 1,
+      offset: ((offset + skip) * 2) % size
+    };
+  }
+
+  function cutWall(wall, opening) {
+    if (!opening) return wall;
+    return wall.slice(opening.offset).concat(wall.slice(0, opening.offset));
+  }
+
+
+
   function createNewHand(opts) {
     const o = opts || {};
     const rules = normalizeRules(o.rules);
@@ -5296,11 +5369,14 @@ if (typeof module !== 'undefined' && module.exports) {
     const seed = o.seed != null ? o.seed : Math.floor(Math.random() * 0xffffffff);
     const rng = createRng(seed);
 
-    const wall = o.wall ? o.wall.slice() : shuffleArray(T.buildDeckUids(rules.withFlowers), rng);
+    const uncut = o.wall ? o.wall.slice() : shuffleArray(T.buildDeckUids(rules.withFlowers), rng);
+    const opening = o.dice ? wallOpening(o.dice, uncut.length, dealerSeat) : null;
+    const wall = cutWall(uncut, opening);
     const players = [0, 1, 2, 3].map(makeInitialPlayer);
     const state = {
       rules,
       seed,
+      opening,
       roundWind,
       dealerSeat,
       initialDealerSeat: o.initialDealerSeat != null ? o.initialDealerSeat : 0,
@@ -5336,11 +5412,14 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 
     // Deal 16 tiles to each, plus 17th to dealer
-    for (let i = 0; i < 16; i++) {
+    // Older fixtures use the original one-at-a-time order. Live tables take two stacks at a time.
+    for (let taken = 0; taken < 16;) {
+      const packet = opening ? Math.min(4, 16 - taken) : 1;
       for (let off = 0; off < 4; off++) {
-        const s = (dealerSeat + off) % 4;
-        players[s].hand.push(state.wall[state.wallStart++]);
+        const seat = (dealerSeat + off) % 4;
+        for (let j = 0; j < packet; j++) players[seat].hand.push(state.wall[state.wallStart++]);
       }
+      taken += packet;
     }
     const dealerExtra = state.wall[state.wallStart++];
     players[dealerSeat].hand.push(dealerExtra);
@@ -5829,6 +5908,7 @@ if (typeof module !== 'undefined' && module.exports) {
     const payload = {
       rules: state.rules,
       seed: state.seed,
+      opening: state.opening || null,
       roundWind: state.roundWind,
       dealerSeat: state.dealerSeat,
       initialDealerSeat: state.initialDealerSeat,
@@ -6078,6 +6158,7 @@ if (typeof module !== 'undefined' && module.exports) {
     DEFAULT_RULES,
     RULE_PRESETS,
     PUZZLES,
+    wallOpening,
     validTablePoint,
     normalizeRules,
     detectPreset,
@@ -7199,6 +7280,7 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function isLocalControlSeat(seat) {
+    if (waitingForStart && activeTransport) return false;
     if (playMode === 'p2p') return p2pRole !== 'spectator' && seat === p2pSeat && seatTypes[seat] === 'human';
     return isHumanSeat(seat);
   }
@@ -7253,7 +7335,11 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function startNewHand(opts) {
     cleanup(false);
-    const o = opts || {};
+    const o = { ...opts };
+    const continuing = o.keepScores && state;
+    const initialDealerSeat = continuing ? (state.initialDealerSeat ?? 0) :
+      (playMode === 'solo' ? 0 : drawIndex(4));
+    if (!continuing) o.dealerSeat = initialDealerSeat;
     selectedTileUid = null;
     hintedTileUid = null;
     miguiArmed = false;
@@ -7280,6 +7366,8 @@ if (typeof module !== 'undefined' && module.exports) {
 
     const baseScores = o.keepScores && state ? state.scores.slice() : [0, 0, 0, 0];
     state = C.createNewHand({
+      initialDealerSeat,
+      dice: rollDice(),
       rules,
       dealerSeat: o.dealerSeat != null ? o.dealerSeat : 0,
       roundWind: o.roundWind != null ? o.roundWind : 0,
@@ -8083,6 +8171,7 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function scheduleAiIfNeeded() {
+    if (waitingForStart && activeTransport) return;
     clearAiTimer();
     if (!state || state.phase !== 'playing' || state.puzzleId) return;
 
@@ -8142,6 +8231,7 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function renderAll() {
+    if (state) renderOpening();
     renderTable();
     renderSidePanels();
   }
@@ -8379,6 +8469,7 @@ if (typeof module !== 'undefined' && module.exports) {
       const targetSeat = info.role === 'spectator' ? -1 : info.seat;
       activeTransport.sendTo(peerId, {
         type: 'sync_state',
+        waitingForStart,
         state: makeSanitizedSnapshotForSeat(state, targetSeat),
         assignedSeat: info.seat,
         role: info.role,
@@ -8412,16 +8503,14 @@ if (typeof module !== 'undefined' && module.exports) {
         $('p2pLeaveRow').hidden = false;
         box.textContent = t('roomStatus', { code: p2pRoomCode, role: p2pRole, count: p2pConnectedPeers }) + ' · ' + status + (info ? ' (' + info + ')' : '');
       },
-      onPeerJoin: (peerId, role) => {
+      onPeerJoin: (peerId, role, hello = {}) => {
         p2pConnectedPeers++;
         if (transport.isHost && state) {
           let assignedSeat = -1;
           let assignedRole = role === 'spectator' ? 'spectator' : 'player';
           if (assignedRole === 'player') {
             const occupied = new Set([...p2pPeers.values()].filter(p => p.role === 'player' && p.seat >= 1).map(p => p.seat));
-            for (let s = 1; s < 4; s++) {
-              if (!occupied.has(s)) { assignedSeat = s; break; }
-            }
+            assignedSeat = availableSeat(occupied, hello.reconnectToken);
             if (assignedSeat < 1) assignedRole = 'spectator';
             else {
               seatTypes[assignedSeat] = 'human';
@@ -8456,6 +8545,7 @@ if (typeof module !== 'undefined' && module.exports) {
       },
       onMessage: (msg, fromPeer) => handleP2PMessage(msg, fromPeer)
     });
+    prepareSeats(Boolean(opts.isHost));
     activeTransport = transport;
     transport.start();
     lockTablePoints(true);
@@ -8517,14 +8607,18 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function handleP2PMessage(msg, fromPeer) {
+    if (waitingForStart && activeTransport?.isHost) return;
     if (!msg || !msg.type) return;
     if (msg.type === 'sync_state' && msg.state) {
+      if (activeTransport?.isHost) return;
       if (announcedPoints && state && msg.state.handNumber === state.handNumber && msg.state.roundWind === state.roundWind &&
           typeof msg.state.seq === 'number' && typeof state.seq === 'number' && msg.state.seq < state.seq) {
         return; // Drop out-of-order stale snapshot
       }
+      const wasWaiting = waitingForStart;
+      waitingForStart = Boolean(msg.waitingForStart);
       state = msg.state;
-      showRoomPoints(state.rules);
+      if (wasWaiting && !waitingForStart) $('modeDialog').close();
       if (state.phase !== 'ended') resultMinimized = false;
       if (Array.isArray(msg.seatTypes) && msg.seatTypes.length === 4) seatTypes = msg.seatTypes.slice();
       if (msg.role === 'spectator' || msg.assignedSeat === -1) {
@@ -8537,6 +8631,7 @@ if (typeof module !== 'undefined' && module.exports) {
       viewingSeat = p2pSeat;
       syncVisualCuesFromState();
       renderModeBadge();
+      showRoomPoints(state.rules);
       renderAll();
       return;
     }
@@ -8682,7 +8777,84 @@ if (typeof module !== 'undefined' && module.exports) {
     updatePointPreview();
   }
 
+  let waitingForStart = false;
+  let guestSeats = [];
+  const returningSeats = new Map();
+
+  function drawIndex(n) {
+    const value = new Uint32Array(1);
+    do { crypto.getRandomValues(value); } while (value[0] >= Math.floor(4294967296 / n) * n);
+    return value[0] % n;
+  }
+
+  function rollDice() {
+    return Array.from({ length: 3 }, () => drawIndex(6) + 1);
+  }
+
+  function prepareSeats(host) {
+    returningSeats.clear();
+    guestSeats = [1, 2, 3];
+    for (let i = guestSeats.length - 1; i > 0; i--) {
+      const j = drawIndex(i + 1);
+      [guestSeats[i], guestSeats[j]] = [guestSeats[j], guestSeats[i]];
+    }
+    waitingForStart = host;
+    $('roomBegin').hidden = !host;
+  }
+
+  function availableSeat(occupied, token) {
+    const previous = token && returningSeats.get(token);
+    const seat = previous && !occupied.has(previous) ? previous : guestSeats.find(n => !occupied.has(n));
+    if (seat && token && returningSeats.size < 64) returningSeats.set(token, seat);
+    return seat ?? -1;
+  }
+
+  function openSeatName(seat) {
+    return windLabel((seat - state.dealerSeat + 4) % 4);
+  }
+
+  function openingText(compact = false) {
+    const o = state?.opening;
+    if (!o || !Array.isArray(o.dice)) return '';
+    const roll = o.dice.map(n => '⚀⚁⚂⚃⚄⚅'[n - 1]).join('');
+    const first = openSeatName(o.firstSeat) + ' #' + o.firstStack;
+    if (compact) return roll + ' · ' + first;
+    const total = o.dice.reduce((sum, n) => sum + n, 0);
+    return t('pointDealer') + ' · ' + seatDisplayName(state.dealerSeat) + '\n' +
+      roll + '  ' + o.dice.join('+') + ' = ' + total + '\n' + t('wallBreak') + ' · ' + openSeatName(o.side) + ' − ' + o.skip +
+      '\n' + t('firstStack') + ' · ' + first;
+  }
+
+  function renderOpening() {
+    const el = $('openingInfo');
+    const text = openingText(true);
+    el.hidden = !text;
+    el.textContent = text;
+    el.title = openingText();
+    el.setAttribute('aria-label', el.title || t('wallBreak'));
+    $('roomBegin').hidden = !(waitingForStart && activeTransport?.isHost);
+    $('roomWait').hidden = !(waitingForStart && activeTransport && !activeTransport.isHost);
+  }
+
+  function bindOpening() {
+    $('openingInfo').addEventListener('click', () => showPointDetails(state.rules));
+    $('roomBegin').addEventListener('click', () => {
+      if (!activeTransport?.isHost || !waitingForStart) return;
+      waitingForStart = false;
+      $('modeDialog').close();
+      syncAllP2PPeers();
+      renderAll();
+      scheduleAiIfNeeded();
+    });
+    for (const id of ['disconnectBtn', 'leaveToAiBtn']) {
+      $(id)?.addEventListener('click', () => prepareSeats(false));
+    }
+  }
+
+
+
   function bindTablePoints() {
+    bindOpening();
     $('ruleTag').addEventListener('click', () => { if (state) showPointDetails(state.rules); });
     const changed = () => {
       updatePointPreview();
@@ -8725,7 +8897,7 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function showPointDetails(rules) {
-    $('pointTerms').textContent = pointFields.map(key => {
+    $('pointTerms').textContent = (openingText() ? openingText() + '\n\n' : '') + pointFields.map(key => {
       const label = $('points-' + key).labels[0].querySelector('span').textContent;
       return label + ' ' + rules[key];
     }).join(' · ') + '\n' + t('pointExample') + ' · ' + pointExample(rules) + '\n\n' + pointGuide(rules);
@@ -9205,6 +9377,7 @@ if (typeof module !== 'undefined' && module.exports) {
       handCount: state?.players[viewingSeat]?.hand.length || 0,
       selected: selectedTileUid,
       room: p2pRoomCode,
+      dealerSeat: state?.dealerSeat,
       p2pSeat,
       p2pRole,
       seatTypes: seatTypes.slice(),

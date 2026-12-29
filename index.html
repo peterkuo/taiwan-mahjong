@@ -57,6 +57,7 @@
         <div class="table-felt">
           <!-- Compact Status Strip -->
           <div class="table-meta-bar">
+            <button type="button" class="rule-tag" id="openingInfo" aria-haspopup="dialog" hidden></button>
             <button type="button" id="ruleTag" class="rule-tag" aria-haspopup="dialog">144 · 100/20 · 3-Tai MQ</button>
             <span id="wallMeta" class="wall-meta" dir="ltr">E1 · Wall 63</span>
             <span id="cryptoBadge" class="crypto-badge" hidden></span>
@@ -360,6 +361,8 @@
             </select>
           </div>
           <div id="p2pRoomInfo" class="p2p-room-info" hidden></div>
+          <button id="roomBegin" type="button" class="act-btn primary" hidden data-text="roomStart">Start</button>
+          <div id="roomWait" hidden data-text="waitHost"></div>
           <div class="p2p-leave-row" id="p2pLeaveRow" hidden>
             <button id="p2pInviteBtn" type="button" class="mini-btn primary-mini" data-text="inviteQr">Invite / QR</button>
             <button id="leaveToAiBtn" type="button" class="mini-btn" data-text="leaveToAi">Leave (AI Takeover)</button>
