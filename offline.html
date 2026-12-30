@@ -1785,6 +1785,66 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
   .wind-bonus b { width: 22px; height: 29px; font-size: 1rem; }
   .wind-bonus strong { font-size: .81rem; }
 }
+
+/* Keep long rivers in their own grid row, away from claim hit targets. */
+.table-mid, .river-mid-row { grid-template-rows: minmax(0, 1fr); }
+.river-left, .river-right { max-height: 100%; overflow-y: auto; }
+.table-felt:has(.claim-bar:not([hidden])) .table-mid { overflow: clip; }
+.claim-bar, .chi-picker {
+  position: relative;
+  z-index: 17; /* above the discard and meld cues, below result dialogs */
+  flex: none;
+}
+@media (max-width: 959px) {
+  .claim-btn, .chi-opt-btn { min-width: 44px; min-height: 44px; }
+  .claim-btn { padding-inline: 8px; overflow-wrap: anywhere; }
+  .table-felt:has(.claim-bar:not([hidden])) :is(.tile-preview-strip, .hand-actions) { display: none; }
+}
+@media (max-width: 959px) and (max-height: 700px) {
+  .table-felt:has(.claim-bar:not([hidden])) :is(.mobile-quick-bar, .seat-top .seat-backs) { display: none; }
+  .table-felt:has(.claim-bar:not([hidden])) .seat-top { flex-direction: row; justify-content: center; }
+  .table-felt:has(.claim-bar:not([hidden])) .seat-extras { min-width: 0; overflow-x: auto; flex-wrap: nowrap; }
+  .table-felt:has(.claim-bar:not([hidden])) .seat-extras > div { flex-wrap: nowrap; }
+  .table-felt:has(.claim-bar:not([hidden])) .river-mid-row { min-height: 42%; overflow: clip; }
+}
+@media (min-width: 560px) and (max-width: 959px) and (max-height: 550px) {
+  .wind-guide { padding-inline: 4px; gap: 5px; min-height: 38px; overflow-x: auto; }
+  .guide-bonuses { gap: 6px; }
+  .wind-bonus { column-gap: 3px; }
+  .table-meta-bar { overflow-x: auto; }
+  /* Reserve one side for the full hand on short landscape screens. */
+  .table-felt:has(.throw-stage[hidden]) { padding-right: 49%; }
+  .table-felt:has(.throw-stage[hidden]) :is(.self-zone, .mobile-quick-bar, .chi-picker) {
+    position: absolute;
+    right: 5px;
+    width: calc(49% - 10px);
+  }
+  .self-zone { bottom: 6px; }
+  .self-zone .player-hand { min-height: 0; padding-block: 5px 1px; gap: 3px; }
+  .self-zone .tile-btn { height: min(52px, 13vh); }
+  .seat-callout.pos-0 { top: 0; bottom: auto; }
+  .mobile-quick-bar, .chi-picker { top: 5px; }
+  .tile-preview-strip:empty { display: none; }
+  .self-zone { max-height: calc(100% - 58px); overflow-y: auto; }
+  .self-zone > * { flex-shrink: 0; }
+  .table-felt:has(.claim-bar:not([hidden])) .self-zone { max-height: calc(100% - 12px); }
+  .table-felt:has(.chi-picker:not([hidden])) .self-zone { max-height: calc(100% - 66px); }
+}
+@media (max-width: 959px) and (max-height: 610px) {
+  .claim-bar:has(.claim-btn:nth-of-type(4)) {
+    gap: 3px;
+    padding-inline: 3px;
+  }
+  .claim-bar:has(.claim-btn:nth-of-type(4)) .claim-btn {
+    padding-inline: 3px;
+    font-size: .78rem;
+  }
+  .table-felt:has(.claim-bar:not([hidden])) .discard-pop {
+    flex-direction: row;
+    padding: 2px;
+  }
+  .table-felt:has(.claim-bar:not([hidden])) .discard-pop-tile { width: 33px; height: 44px; }
+}
 </style>
 </head>
 <body>
@@ -2365,7 +2425,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v012';
+const RELEASE = 'v013';
 </script>
 <script>
 'use strict';
