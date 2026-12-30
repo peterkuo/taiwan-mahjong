@@ -129,6 +129,55 @@ async function checkOpening(client) {
 
 async function loadDealerRecord(client) {
   await checkOpening(client);
+  if (await client.eval("document.documentElement.lang === 'zh-TW'")) {
+    for (const [lastDie, pair, side, winds] of [
+      [4, '秋 菊', '↑對家開門', ['東圈風+1台','西門風+1台']],
+      [3, '冬 竹', '→右家開門', ['東圈風+1台','北門風+1台']],
+      [5, '夏 蘭', '←左家開門', ['東圈風+1台','南門風+1台']],
+      [2, '春 梅', '↓自己開門', ['東圈風＋門風+2台']]
+    ]) {
+      const title = await client.eval(`(() => {
+        const core = window.TwmjCore;
+        const hand = core.createNewHand({ seed: 251, dealerSeat: 0, initialDealerSeat: 0, dice: [1,2,${lastDie}] });
+        document.getElementById('ioTextarea').value = core.exportRecordText(hand);
+        document.getElementById('ioImportBtn').click();
+        return document.getElementById('openingInfo').title;
+      })()`);
+      assert.ok(title.includes('正花 ' + pair), title);
+      const guide = await client.eval(`(() => {
+        const el = document.getElementById('windGuide');
+        return {
+          width: innerWidth, overflow: el.scrollWidth - el.clientWidth, visible: !!el.offsetWidth,
+          round: document.getElementById('guideRound').textContent,
+          wall: el.querySelector('.guide-break').textContent,
+          bonuses: Array.from(el.querySelectorAll('.wind-bonus'), b => b.textContent)
+        };
+      })()`);
+      assert.ok(guide.visible && guide.overflow <= 0, JSON.stringify(guide));
+      assert.equal(guide.round, '東風一局');
+      assert.equal(guide.wall, side);
+      assert.deepEqual(guide.bonuses,winds);
+      if (process.env.MJ_SHOTS && (lastDie === 4 || lastDie === 2)) {
+        const { writeFile } = await import('node:fs/promises');
+        const { data } = await client.send('Page.captureScreenshot', { format: 'png' });
+        await writeFile(join(process.env.MJ_SHOTS, 'guide-' + guide.width + '-' + lastDie + '.png'), Buffer.from(data,'base64'));
+      }
+    }
+    // A repeated North 3 with a nonzero starting dealer. The draw crosses a wall.
+    const across = await client.eval(`(() => {
+      const core = window.TwmjCore;
+      const hand = core.createNewHand({ seed: 251, dealerSeat: 0, initialDealerSeat: 2, roundWind: 3, handNumber: 20, streak: 2, dice: [6,6,6] });
+      document.getElementById('ioTextarea').value = core.exportRecordText(hand);
+      document.getElementById('ioImportBtn').click();
+      document.getElementById('windGuide').click();
+      const terms = document.getElementById('pointTerms').textContent;
+      document.getElementById('pointAccept').click();
+      return [terms, document.getElementById('openingInfo').textContent];
+    })()`);
+    assert.match(across[0], /北風三局 · 右家開門/);
+    assert.match(across[0], /圈風＋門風 北 \+2台/);
+    assert.equal(across[1], '18點 · 北第1墩');
+  }
   const dealer = await client.eval(`(() => {
     const core = window.TwmjCore;
     const hand = core.createNewHand({ seed: 251, dealerSeat: 0, initialDealerSeat: 0 });
@@ -137,6 +186,7 @@ async function loadDealerRecord(client) {
     return window.TwmjApp.getState().dealerSeat;
   })()`);
   assert.equal(dealer, 0, 'Imported dealer must not be redrawn');
+  assert.equal(await client.eval("document.getElementById('guideArrow').textContent"), '', 'Legacy hands have no known break');
 }
 
 async function openTab(targetUrl) {
@@ -542,6 +592,15 @@ try {
     assert.deepEqual(st.opening,rolling[0].opening);
     assert.equal(st.phase,'playing');
   }
+  for (const [i, seat] of drawnSeats.entries()) {
+    const rank = (seat - hSt.opening.side + 4) % 4 + 1;
+    const summary = await tableClients[i].eval("document.getElementById('openingInfo').title");
+    assert.ok(summary.includes('S' + rank + ' F' + rank), summary);
+    const arrow = await tableClients[i].eval("document.getElementById('guideArrow').textContent");
+    assert.equal(arrow, '↓→↑←'[(hSt.opening.side - seat + 4) % 4]);
+  }
+  assert.equal(await spec.client.eval("document.querySelectorAll('.wind-bonus').length"), 1);
+  assert.equal(await spec.client.eval("document.querySelector('.wind-bonus span').textContent"), 'Round');
   assert.equal(g3St.ownValidTileCount,16 + Number(g3St.p2pSeat === hSt.dealerSeat));
   assert.equal(g3St.otherConcealedNonMaskedCount,0);
   assert.equal(g3St.wallArrayLen,0);

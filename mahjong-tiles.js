@@ -15,7 +15,14 @@
   const HONOR_CN = ['東', '南', '西', '北', '中', '發', '白'];
   const HONOR_IDX = ['E', 'S', 'W', 'N', 'C', 'F', 'B'];
   const FLOWER_CN = ['春', '夏', '秋', '冬', '梅', '蘭', '竹', '菊'];
-  const FLOWER_IDX = ['S1', 'S2', 'S3', 'S4', 'F1', 'F2', 'F3', 'F4'];
+  // Keep recorded tile IDs in 春夏秋冬梅蘭竹菊 order. West takes 菊 and North takes 竹.
+  const FLOWER_RANKS = [1, 2, 3, 4, 1, 2, 4, 3];
+  const FLOWER_IDX = FLOWER_RANKS.map((rank, i) => (i < 4 ? 'S' : 'F') + rank);
+
+  function flowerTypesForWind(wind) {
+    const rank = wind + 1;
+    return [34 + FLOWER_RANKS.indexOf(rank), 34 + FLOWER_RANKS.indexOf(rank, 4)];
+  }
 
   const PAL = {
     ink: '#262421',
@@ -64,7 +71,7 @@
   function rankOfType(t) {
     if (t <= 26) return (t % 9) + 1;
     if (t <= 33) return t - 26; // 1..7
-    return ((t - 34) % 4) + 1;  // flower seat number 1..4
+    return FLOWER_RANKS[t - 34];
   }
 
   function flowerGroup(t) {
@@ -224,7 +231,7 @@
   function drawFlowerGlyph(t) {
     const idx = t - 34; // 0..7
     const isSeason = idx < 4;
-    const seatNum = (idx % 4) + 1;
+    const seatNum = rankOfType(t);
     const col = isSeason ? PAL.red : PAL.green;
     const accent = isSeason ? PAL.gold : PAL.plum;
     const ch = FLOWER_CN[idx];
@@ -306,6 +313,7 @@
     suitOfType,
     rankOfType,
     flowerGroup,
+    flowerTypesForWind,
     tileCode,
     parseTileCode,
     tileLabel,

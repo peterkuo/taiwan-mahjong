@@ -1701,3 +1701,73 @@ button.rule-tag::after { content: " ⓘ"; }
 }
 .throw-seat { z-index: 1; }
 #throwRack1 i:nth-child(8), #throwRack3 i:nth-child(8) { margin-right: min(15cqh, 72px); }
+
+/* Keep the round, break and scoring winds visible from each player's seat. */
+.wind-guide {
+  --guide-gold: #ffdb88;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: clamp(12px, 2vw, 32px);
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 16px;
+  color: var(--felt-ink);
+  background: var(--felt-chip);
+  border: 1px solid var(--felt-border);
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: .98rem;
+  line-height: 1.15;
+}
+html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
+.wind-guide:is(:hover, :focus-visible) { border-color: var(--guide-gold); }
+#guideRound { font-size: 1.38rem; font-weight: 800; color: var(--guide-gold); }
+.guide-break, .guide-bonuses { display: flex; align-items: center; }
+.guide-break { gap: .38em; font-weight: 700; }
+#guideArrow { color: var(--guide-gold); font: bold 1.5em/1 system-ui, sans-serif; }
+.guide-condition { margin-inline-start: auto; font-size: .83rem; color: var(--felt-muted); }
+.guide-bonuses { gap: 20px; }
+.wind-bonus {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto auto;
+  text-align: start;
+  column-gap: 7px;
+}
+.wind-bonus b {
+  display: grid;
+  place-items: center;
+  grid-row: 1 / 3;
+  width: 30px;
+  height: 36px;
+  font-size: 1.26rem;
+  color: #183d34;
+  background: #fffaf0;
+  border-radius: 5px;
+  box-shadow: 0 2px 0 #b8ac90;
+}
+.wind-bonus span { color: var(--felt-muted); font-size: .78rem; font-weight: 600; }
+.wind-bonus strong { color: var(--guide-gold); font-size: 1.05rem; font-weight: 800; }
+@media (max-width: 1120px) {
+  .guide-condition { display: none; }
+  .guide-bonuses { margin-inline-start: auto; }
+}
+@media (max-width: 600px) {
+  .wind-guide { min-height: 46px; padding: 4px 8px; gap: 10px; font-size: .88rem; }
+  #guideRound { font-size: 1.08rem; }
+  .guide-break { gap: 2px; }
+  .guide-bonuses { gap: 12px; }
+  .wind-bonus { column-gap: 4px; }
+  .wind-bonus b { width: 25px; height: 31px; font-size: 1.1rem; }
+  .wind-bonus span { font-size: .73rem; }
+  .wind-bonus strong { font-size: .92rem; }
+}
+@media (max-width: 374px) {
+  .wind-guide { padding-inline: 5px; gap: 6px; font-size: .79rem; }
+  #guideRound { font-size: .96rem; }
+  .guide-bonuses { gap: 7px; }
+  .wind-bonus b { width: 22px; height: 29px; font-size: 1rem; }
+  .wind-bonus strong { font-size: .81rem; }
+}

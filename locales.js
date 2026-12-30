@@ -577,7 +577,7 @@ const messages = {
     "paceFast": "Fast",
     "actAnkan": "Concealed Kong",
     "actKakan": "Added Kong",
-    "actFlower": "Flower"
+    "actFlower": "補花"
   }
 };
 
@@ -586,7 +586,7 @@ const messages = {
   const en = messages.en;
   const overrides = {
     "zh-CN": {
-      name: "简体中文", language: "语言", auto: "自动检测", help: "帮助", close: "关闭",
+      name: "简体中文", actFlower: "补花", language: "语言", auto: "自动检测", help: "帮助", close: "关闭",
       appTitle: "台湾 16 张麻将", modeSolo: "单人对电脑", modeLocal: "同机传玩", modeP2P: "在线对战",
       modeSpectate: "观战中", modePuzzle: "残局练习", share: "分享", discard: "打出", zimo: "自摸",
       hu: "胡", pong: "碰", kong: "杠", chi: "吃", pass: "过", migui: "报听", hint: "提示",
@@ -1134,4 +1134,31 @@ for (const [code, values] of Object.entries({
   const d = messages[code];
   [d.rollDice, d.skipRoll, d.waitRoll, d.eastWall, d.dealTiles, d.tai_sevenFlowers,
     d.tai_eightFlowers, d.tai_seatWind, d.tai_seatFlower] = values;
+}
+
+// Compact labels for the always-visible table guide.
+for (const [code, labels] of Object.entries({
+  'zh-TW': ['圈風','門風','開門','湊成刻子或槓','剩 {n} 張','自己|右家|對家|左家','下方|右方|上方|左方'],
+  'zh-CN': ['圈风','门风','开门','凑成刻子或杠','剩 {n} 张','自己|右家|对家|左家','下方|右方|上方|左方'],
+  en: ['Round','Seat','Break','Triplet or kong','Wall {n}'],
+  ja: ['場風','自風','開門','刻子か槓子','残り{n}枚'],
+  ko: ['장풍','자풍','개문','커쯔 또는 깡','남은 패 {n}'],
+  es: ['Ronda','Sitio','Corte','Trío o kong','Muro {n}'],
+  pt: ['Rodada','Lugar','Corte','Trinca ou kong','Muro {n}'],
+  fr: ['Tour','Siège','Brèche','Brelan ou kong','Mur {n}'],
+  de: ['Runde','Platz','Schnitt','Drilling oder Kong','Mauer {n}'],
+  it: ['Giro','Posto','Taglio','Tris o kong','Muro {n}'],
+  ru: ['Круг','Место','Разрыв','Понг или конг','Стена {n}'],
+  tr: ['Tur','Yer','Kesim','Üçlü veya kong','Duvar {n}'],
+  ar: ['الجولة','المقعد','الفتح','ثلاثية أو كونغ','الجدار {n}'],
+  hi: ['दौर','सीट','कट','तिकड़ी या कॉन्ग','दीवार {n}'],
+  bn: ['পর্ব','আসন','কাট','তিনটি বা কং','দেয়াল {n}'],
+  id: ['Ronde','Kursi','Potong','Tiga atau kong','Tembok {n}'],
+  vi: ['Vòng','Ghế','Mở','Bộ ba hoặc kong','Còn {n}'],
+  th: ['รอบ','ที่นั่ง','เปิด','ตองหรือกัง','เหลือ {n}']
+})) {
+  const d = messages[code];
+  [d.guideRound, d.guideSeat, d.guideBreak, d.windSet, d.guideWall] = labels;
+  d.guideSides = labels[5] || '↓|→|↑|←';
+  d.guidePositions = labels[6] || d.guideSides;
 }

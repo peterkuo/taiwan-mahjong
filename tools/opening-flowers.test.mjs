@@ -2,6 +2,25 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import C from '../twmj-core.js';
 import AI from '../twmj-ai.js';
+import T from '../mahjong-tiles.js';
+
+const seatFlowers = [[136,140],[137,141],[138,143],[139,142]];
+test('flower identities stay fixed while seat numbers, glyphs and codes agree', () => {
+  for (const [w, pair] of seatFlowers.entries()) {
+    const types = pair.map(uid=>T.tileType(uid));
+    assert.deepEqual(T.flowerTypesForWind(w),types);
+    assert.equal(types.map(t=>T.tileLabel(t)).join(''),['春梅','夏蘭','秋菊','冬竹'][w]);
+    for (const [group, t] of types.entries()) {
+      const code = (group ? 'F' : 'S') + (w+1);
+      assert.equal(T.rankOfType(t),w+1);
+      assert.equal(T.tileCode(t),code);
+      assert.equal(T.parseTileCode(code),t);
+      const svg = T.renderTileSvg(pair[group]);
+      assert.ok(svg.includes('>'+code+'</text>'));
+      assert.ok(svg.includes('>'+(w+1)+'</text>'));
+    }
+  }
+});
 
 const rules = { basePts: 200, taiPts: 30 };
 const deck = Array.from({length: 144}, (_, i) => i);
@@ -92,10 +111,14 @@ test('dice, not the dealer, set wind, flowers and AI seat values for every seat'
       assert.equal(AI.makePublicView(st,seat).seatWind,w);
       const ctx = {seat,dealerSeat,opening:st.opening,roundWind:w,winTileType:22,
         handTypes:[0,1,2,3,4,5,9,10,11,18,19,20,22,22,27+w,27+w,27+w],
-        flowers:[136+w,140+w]};
+        flowers:seatFlowers[w]};
       const keys = C.scoreHand(ctx).items.map(i=>i.key);
       assert.ok(keys.includes('seatWind') && keys.includes('roundWind'));
       assert.equal(keys.filter(k=>k==='seatFlower').length,2);
+      for (let uid = 136; uid <= 143; uid++) {
+        const flowers = C.scoreHand({...ctx,flowers:[uid]}).items.filter(i=>i.key==='seatFlower');
+        assert.deepEqual(flowers.map(i=>i.tai),seatFlowers[w].includes(uid) ? [1] : []);
+      }
       const old = C.scoreHand({...ctx,opening:null}).items;
       assert.ok(!old.some(i=>['seatWind','seatFlower'].includes(i.key)));
     }
@@ -111,7 +134,7 @@ test('18 pips: East remains at the break even if the first stack crosses walls',
 test('live dealer wins with west triplet and matching flowers after rolling seven', () => {
   const st = C.createNewHand({dealerSeat:0, dice:[2,2,3], roundWind:0, seed:2});
   st.players[0].hand = [0,4,8,12,16,20,36,40,44,72,76,80,88,89,116,117,118];
-  st.players[0].flowers = [138,142];
+  st.players[0].flowers = [138,143];
   st.lastDrawnUid = 89;
   st.turnCount = 4;
   C.applySelfAction(st,0,{type:'zimo'});

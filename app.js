@@ -416,10 +416,10 @@
   }
 
   // handNumber is cumulative and includes dealer repeats. A wind has four seats.
-  function windHand(wind, dealer) {
+  function windHand(wind, dealer, full = false) {
     const n = 1 + (dealer - (state.initialDealerSeat ?? 0) + 4) % 4;
     const label = windLabel(wind);
-    if (getActiveLang().startsWith('zh')) return label + '一二三四'[n - 1] + '局';
+    if (getActiveLang().startsWith('zh')) return label + (full ? (getActiveLang() === 'zh-TW' ? '風' : '风') : '') + '一二三四'[n - 1] + '局';
     return label + n;
   }
 
@@ -686,7 +686,7 @@
       mq: mqLabel,
       ligu: liguLabel
     });
-    $('wallMeta').textContent = `${windHand(state.roundWind, state.dealerSeat)} · ${remWall}`;
+    $('wallMeta').textContent = t('guideWall', { n: remWall });
 
     const cb = $('cryptoBadge');
     if (cb) {
@@ -1100,7 +1100,7 @@
       const slice = state.log.slice(-80);
       logEl.innerHTML = slice.map(ev => {
         const who = ev.seat != null ? '<span class="log-seat">' + seatDisplayName(ev.seat) + '</span>' : '';
-        if (ev.type === 'deal') return '<li>' + windLabel(ev.roundWind) + ev.handNumber + ' · ' + seatDisplayName(ev.dealerSeat) + ' ' + t('dealerMark') + '</li>';
+        if (ev.type === 'deal') return '<li>' + windHand(ev.roundWind, ev.dealerSeat, true) + ' · ' + seatDisplayName(ev.dealerSeat) + ' ' + t('dealerMark') + '</li>';
         if (ev.type === 'draw') return '<li>' + who + '↗</li>';
         if (ev.type === 'flower') return '<li>' + who + '✿ ' + shortTileLabel(T.tileType(ev.uid)) + '</li>';
         if (ev.type === 'discard' || ev.type === 'migui') return '<li>' + who + shortTileLabel(T.tileType(ev.uid)) + (ev.type === 'migui' ? ' [' + t('migui') + ']' : '') + '</li>';
@@ -1969,7 +1969,7 @@
     if (playMode === 'p2p' && p2pRole === 'spectator') return '';
     const w = C.seatWindOf(state, viewingSeat);
     const flowers = state.rules.withFlowers
-      ? '  ·  ' + t('tai_seatFlower') + ' ' + shortTileLabel(34 + w) + ' ' + shortTileLabel(38 + w) : '';
+      ? '  ·  ' + t('tai_seatFlower') + ' ' + T.flowerTypesForWind(w).map(shortTileLabel).join(' ') : '';
     const wind = t('tai_seatWind') + ' ' + windLabel(w) + flowers;
     return playMode === 'local' ? t('seatLabel', { n: viewingSeat + 1 }) + ' · ' + wind : wind;
   }
@@ -2086,16 +2086,69 @@
   function openingText(compact = false) {
     const o = state?.opening;
     if (state?.phase === 'opening' || !o || !Array.isArray(o.dice)) return '';
-    const roll = o.dice.map(n => '⚀⚁⚂⚃⚄⚅'[n - 1]).join('');
-    const first = seatDisplayName(o.firstSeat) + ' #' + o.firstStack;
-    if (compact) return roll + ' · ' + windLabel(C.seatWindOf(state, o.firstSeat)) + ' #' + o.firstStack;
     const total = o.dice.reduce((sum, n) => sum + n, 0);
+    const first = seatDisplayName(o.firstSeat) + ' #' + o.firstStack;
+    if (compact) {
+      const wind = windLabel(C.seatWindOf(state, o.firstSeat));
+      if (getActiveLang() === 'zh-TW') return total + '點 · ' + wind + '第' + o.firstStack + '墩';
+      if (getActiveLang() === 'zh-CN') return total + '点 · ' + wind + '第' + o.firstStack + '墩';
+      return o.dice.join('+') + ' · ' + wind + ' #' + o.firstStack;
+    }
     return t('pointDealer') + ' · ' + seatDisplayName(state.dealerSeat) + '\n' +
-      roll + '  ' + o.dice.join('+') + ' = ' + total + '\n' + t('wallBreak') + ' · ' + seatDisplayName(o.side) + ' − ' + o.skip +
+      o.dice.join('+') + ' = ' + total + '\n' + t('wallBreak') + ' · ' + seatDisplayName(o.side) + ' − ' + o.skip +
       '\n' + t('firstStack') + ' · ' + first + '\n' + windSummary();
   }
 
+  function renderWindGuide() {
+    const guide = $('windGuide');
+    guide.hidden = state.phase === 'opening';
+    if (guide.hidden) return;
+    const zh = getActiveLang().startsWith('zh');
+    const spectator = playMode === 'p2p' && p2pRole === 'spectator';
+    const side = state.opening?.side;
+    const rel = Number.isInteger(side) ? (side - viewingSeat + 4) % 4 : null;
+    const pos = t(spectator ? 'guidePositions' : 'guideSides').split('|')[rel];
+    const round = state.roundWind % 4;
+    const seat = spectator ? null : C.seatWindOf(state, viewingSeat);
+    const title = windHand(round, state.dealerSeat, true);
+    const wall = rel === null ? t('guideBreak') + (zh ? '未知' : ' —') : (zh ? pos : '') + t('guideBreak');
+    $('guideRound').textContent = title;
+    $('guideArrow').textContent = rel === null ? '' : '↓→↑←'[rel];
+    $('guideSide').textContent = wall;
+
+    const bonuses = $('guideBonuses');
+    const winds = [[round, t('guideRound'), 1]];
+    if (seat === round) {
+      winds[0] = [round, t('guideRound') + '＋' + t('guideSeat'), 2];
+    } else if (seat !== null) {
+      winds.push([seat, t('guideSeat'), 1]);
+    }
+    const key = JSON.stringify([getActiveLang(), winds]);
+    if (bonuses.dataset.key !== key) {
+      bonuses.dataset.key = key;
+      bonuses.replaceChildren();
+      for (const [wind, label, n] of winds) {
+        const group = document.createElement('span');
+        group.className = 'wind-bonus';
+        const tile = document.createElement('b');
+        tile.textContent = windLabel(wind);
+        const caption = document.createElement('span');
+        caption.textContent = label;
+        const value = document.createElement('strong');
+        value.dir = 'ltr';
+        value.textContent = '+' + n + (zh ? '台' : '');
+        group.append(tile, caption, value);
+        bonuses.append(group);
+      }
+    }
+    const breakInfo = zh || rel === null ? wall : wall + ' ' + pos;
+    const detail = winds.map(([w, label, n]) => label + ' ' + windLabel(w) + ' +' + n + (zh ? '台' : '')).join(' · ');
+    guide.title = title + ' · ' + breakInfo + '\n' + t('windSet') + ' · ' + detail;
+    guide.setAttribute('aria-label', guide.title);
+  }
+
   function renderOpening() {
+    renderWindGuide();
     const el = $('openingInfo');
     const text = openingText(true);
     el.hidden = !text;
@@ -2121,6 +2174,7 @@
       }
     });
     $('openingInfo').addEventListener('click', () => showPointDetails(state.rules));
+    $('windGuide').addEventListener('click', () => showPointDetails(state.rules));
     $('roomBegin').addEventListener('click', () => {
       if (!activeTransport?.isHost || !waitingForStart) return;
       waitingForStart = false;
@@ -2181,7 +2235,9 @@
   }
 
   function showPointDetails(rules) {
-    $('pointTerms').textContent = (openingText() ? openingText() + '\n\n' : '') + pointFields.map(key => {
+    const guide = $('windGuide');
+    const summary = guide.hidden ? '' : guide.title + '\n\n';
+    $('pointTerms').textContent = summary + (openingText() ? openingText() + '\n\n' : '') + pointFields.map(key => {
       const label = $('points-' + key).labels[0].querySelector('span').textContent;
       return label + ' ' + rules[key];
     }).join(' · ') + '\n' + t('pointExample') + ' · ' + pointExample(rules) + '\n\n' + pointGuide(rules);

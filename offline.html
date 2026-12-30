@@ -1715,6 +1715,76 @@ button.rule-tag::after { content: " ⓘ"; }
 }
 .throw-seat { z-index: 1; }
 #throwRack1 i:nth-child(8), #throwRack3 i:nth-child(8) { margin-right: min(15cqh, 72px); }
+
+/* Keep the round, break and scoring winds visible from each player's seat. */
+.wind-guide {
+  --guide-gold: #ffdb88;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: clamp(12px, 2vw, 32px);
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 16px;
+  color: var(--felt-ink);
+  background: var(--felt-chip);
+  border: 1px solid var(--felt-border);
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: .98rem;
+  line-height: 1.15;
+}
+html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
+.wind-guide:is(:hover, :focus-visible) { border-color: var(--guide-gold); }
+#guideRound { font-size: 1.38rem; font-weight: 800; color: var(--guide-gold); }
+.guide-break, .guide-bonuses { display: flex; align-items: center; }
+.guide-break { gap: .38em; font-weight: 700; }
+#guideArrow { color: var(--guide-gold); font: bold 1.5em/1 system-ui, sans-serif; }
+.guide-condition { margin-inline-start: auto; font-size: .83rem; color: var(--felt-muted); }
+.guide-bonuses { gap: 20px; }
+.wind-bonus {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto auto;
+  text-align: start;
+  column-gap: 7px;
+}
+.wind-bonus b {
+  display: grid;
+  place-items: center;
+  grid-row: 1 / 3;
+  width: 30px;
+  height: 36px;
+  font-size: 1.26rem;
+  color: #183d34;
+  background: #fffaf0;
+  border-radius: 5px;
+  box-shadow: 0 2px 0 #b8ac90;
+}
+.wind-bonus span { color: var(--felt-muted); font-size: .78rem; font-weight: 600; }
+.wind-bonus strong { color: var(--guide-gold); font-size: 1.05rem; font-weight: 800; }
+@media (max-width: 1120px) {
+  .guide-condition { display: none; }
+  .guide-bonuses { margin-inline-start: auto; }
+}
+@media (max-width: 600px) {
+  .wind-guide { min-height: 46px; padding: 4px 8px; gap: 10px; font-size: .88rem; }
+  #guideRound { font-size: 1.08rem; }
+  .guide-break { gap: 2px; }
+  .guide-bonuses { gap: 12px; }
+  .wind-bonus { column-gap: 4px; }
+  .wind-bonus b { width: 25px; height: 31px; font-size: 1.1rem; }
+  .wind-bonus span { font-size: .73rem; }
+  .wind-bonus strong { font-size: .92rem; }
+}
+@media (max-width: 374px) {
+  .wind-guide { padding-inline: 5px; gap: 6px; font-size: .79rem; }
+  #guideRound { font-size: .96rem; }
+  .guide-bonuses { gap: 7px; }
+  .wind-bonus b { width: 22px; height: 29px; font-size: 1rem; }
+  .wind-bonus strong { font-size: .81rem; }
+}
 </style>
 </head>
 <body>
@@ -1762,6 +1832,12 @@ button.rule-tag::after { content: " ⓘ"; }
               </div>
             </div>
           </div>
+          <button type="button" id="windGuide" class="wind-guide" aria-haspopup="dialog" hidden>
+            <strong id="guideRound"></strong>
+            <span class="guide-break"><b id="guideArrow" dir="ltr" aria-hidden="true"></b><span id="guideSide"></span></span>
+            <span class="guide-condition" data-text="windSet"></span>
+            <span id="guideBonuses" class="guide-bonuses"></span>
+          </button>
           <!-- Compact Status Strip -->
           <div class="table-meta-bar">
             <button type="button" class="rule-tag" id="openingInfo" aria-haspopup="dialog" hidden></button>
@@ -2289,7 +2365,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v010';
+const RELEASE = 'v011';
 </script>
 <script>
 'use strict';
@@ -2871,7 +2947,7 @@ const messages = {
     "paceFast": "Fast",
     "actAnkan": "Concealed Kong",
     "actKakan": "Added Kong",
-    "actFlower": "Flower"
+    "actFlower": "補花"
   }
 };
 
@@ -2880,7 +2956,7 @@ const messages = {
   const en = messages.en;
   const overrides = {
     "zh-CN": {
-      name: "简体中文", language: "语言", auto: "自动检测", help: "帮助", close: "关闭",
+      name: "简体中文", actFlower: "补花", language: "语言", auto: "自动检测", help: "帮助", close: "关闭",
       appTitle: "台湾 16 张麻将", modeSolo: "单人对电脑", modeLocal: "同机传玩", modeP2P: "在线对战",
       modeSpectate: "观战中", modePuzzle: "残局练习", share: "分享", discard: "打出", zimo: "自摸",
       hu: "胡", pong: "碰", kong: "杠", chi: "吃", pass: "过", migui: "报听", hint: "提示",
@@ -3429,6 +3505,33 @@ for (const [code, values] of Object.entries({
   [d.rollDice, d.skipRoll, d.waitRoll, d.eastWall, d.dealTiles, d.tai_sevenFlowers,
     d.tai_eightFlowers, d.tai_seatWind, d.tai_seatFlower] = values;
 }
+
+// Compact labels for the always-visible table guide.
+for (const [code, labels] of Object.entries({
+  'zh-TW': ['圈風','門風','開門','湊成刻子或槓','剩 {n} 張','自己|右家|對家|左家','下方|右方|上方|左方'],
+  'zh-CN': ['圈风','门风','开门','凑成刻子或杠','剩 {n} 张','自己|右家|对家|左家','下方|右方|上方|左方'],
+  en: ['Round','Seat','Break','Triplet or kong','Wall {n}'],
+  ja: ['場風','自風','開門','刻子か槓子','残り{n}枚'],
+  ko: ['장풍','자풍','개문','커쯔 또는 깡','남은 패 {n}'],
+  es: ['Ronda','Sitio','Corte','Trío o kong','Muro {n}'],
+  pt: ['Rodada','Lugar','Corte','Trinca ou kong','Muro {n}'],
+  fr: ['Tour','Siège','Brèche','Brelan ou kong','Mur {n}'],
+  de: ['Runde','Platz','Schnitt','Drilling oder Kong','Mauer {n}'],
+  it: ['Giro','Posto','Taglio','Tris o kong','Muro {n}'],
+  ru: ['Круг','Место','Разрыв','Понг или конг','Стена {n}'],
+  tr: ['Tur','Yer','Kesim','Üçlü veya kong','Duvar {n}'],
+  ar: ['الجولة','المقعد','الفتح','ثلاثية أو كونغ','الجدار {n}'],
+  hi: ['दौर','सीट','कट','तिकड़ी या कॉन्ग','दीवार {n}'],
+  bn: ['পর্ব','আসন','কাট','তিনটি বা কং','দেয়াল {n}'],
+  id: ['Ronde','Kursi','Potong','Tiga atau kong','Tembok {n}'],
+  vi: ['Vòng','Ghế','Mở','Bộ ba hoặc kong','Còn {n}'],
+  th: ['รอบ','ที่นั่ง','เปิด','ตองหรือกัง','เหลือ {n}']
+})) {
+  const d = messages[code];
+  [d.guideRound, d.guideSeat, d.guideBreak, d.windSet, d.guideWall] = labels;
+  d.guideSides = labels[5] || '↓|→|↑|←';
+  d.guidePositions = labels[6] || d.guideSides;
+}
 </script>
 <script>
 /*
@@ -3862,7 +3965,14 @@ for (const [code, values] of Object.entries({
   const HONOR_CN = ['東', '南', '西', '北', '中', '發', '白'];
   const HONOR_IDX = ['E', 'S', 'W', 'N', 'C', 'F', 'B'];
   const FLOWER_CN = ['春', '夏', '秋', '冬', '梅', '蘭', '竹', '菊'];
-  const FLOWER_IDX = ['S1', 'S2', 'S3', 'S4', 'F1', 'F2', 'F3', 'F4'];
+  // Keep recorded tile IDs in 春夏秋冬梅蘭竹菊 order. West takes 菊 and North takes 竹.
+  const FLOWER_RANKS = [1, 2, 3, 4, 1, 2, 4, 3];
+  const FLOWER_IDX = FLOWER_RANKS.map((rank, i) => (i < 4 ? 'S' : 'F') + rank);
+
+  function flowerTypesForWind(wind) {
+    const rank = wind + 1;
+    return [34 + FLOWER_RANKS.indexOf(rank), 34 + FLOWER_RANKS.indexOf(rank, 4)];
+  }
 
   const PAL = {
     ink: '#262421',
@@ -3911,7 +4021,7 @@ for (const [code, values] of Object.entries({
   function rankOfType(t) {
     if (t <= 26) return (t % 9) + 1;
     if (t <= 33) return t - 26; // 1..7
-    return ((t - 34) % 4) + 1;  // flower seat number 1..4
+    return FLOWER_RANKS[t - 34];
   }
 
   function flowerGroup(t) {
@@ -4071,7 +4181,7 @@ for (const [code, values] of Object.entries({
   function drawFlowerGlyph(t) {
     const idx = t - 34; // 0..7
     const isSeason = idx < 4;
-    const seatNum = (idx % 4) + 1;
+    const seatNum = rankOfType(t);
     const col = isSeason ? PAL.red : PAL.green;
     const accent = isSeason ? PAL.gold : PAL.plum;
     const ch = FLOWER_CN[idx];
@@ -4153,6 +4263,7 @@ for (const [code, values] of Object.entries({
     suitOfType,
     rankOfType,
     flowerGroup,
+    flowerTypesForWind,
     tileCode,
     parseTileCode,
     tileLabel,
@@ -7542,10 +7653,10 @@ for (const [code, values] of Object.entries({
   }
 
   // handNumber is cumulative and includes dealer repeats. A wind has four seats.
-  function windHand(wind, dealer) {
+  function windHand(wind, dealer, full = false) {
     const n = 1 + (dealer - (state.initialDealerSeat ?? 0) + 4) % 4;
     const label = windLabel(wind);
-    if (getActiveLang().startsWith('zh')) return label + '一二三四'[n - 1] + '局';
+    if (getActiveLang().startsWith('zh')) return label + (full ? (getActiveLang() === 'zh-TW' ? '風' : '风') : '') + '一二三四'[n - 1] + '局';
     return label + n;
   }
 
@@ -7812,7 +7923,7 @@ for (const [code, values] of Object.entries({
       mq: mqLabel,
       ligu: liguLabel
     });
-    $('wallMeta').textContent = `${windHand(state.roundWind, state.dealerSeat)} · ${remWall}`;
+    $('wallMeta').textContent = t('guideWall', { n: remWall });
 
     const cb = $('cryptoBadge');
     if (cb) {
@@ -8226,7 +8337,7 @@ for (const [code, values] of Object.entries({
       const slice = state.log.slice(-80);
       logEl.innerHTML = slice.map(ev => {
         const who = ev.seat != null ? '<span class="log-seat">' + seatDisplayName(ev.seat) + '</span>' : '';
-        if (ev.type === 'deal') return '<li>' + windLabel(ev.roundWind) + ev.handNumber + ' · ' + seatDisplayName(ev.dealerSeat) + ' ' + t('dealerMark') + '</li>';
+        if (ev.type === 'deal') return '<li>' + windHand(ev.roundWind, ev.dealerSeat, true) + ' · ' + seatDisplayName(ev.dealerSeat) + ' ' + t('dealerMark') + '</li>';
         if (ev.type === 'draw') return '<li>' + who + '↗</li>';
         if (ev.type === 'flower') return '<li>' + who + '✿ ' + shortTileLabel(T.tileType(ev.uid)) + '</li>';
         if (ev.type === 'discard' || ev.type === 'migui') return '<li>' + who + shortTileLabel(T.tileType(ev.uid)) + (ev.type === 'migui' ? ' [' + t('migui') + ']' : '') + '</li>';
@@ -9095,7 +9206,7 @@ for (const [code, values] of Object.entries({
     if (playMode === 'p2p' && p2pRole === 'spectator') return '';
     const w = C.seatWindOf(state, viewingSeat);
     const flowers = state.rules.withFlowers
-      ? '  ·  ' + t('tai_seatFlower') + ' ' + shortTileLabel(34 + w) + ' ' + shortTileLabel(38 + w) : '';
+      ? '  ·  ' + t('tai_seatFlower') + ' ' + T.flowerTypesForWind(w).map(shortTileLabel).join(' ') : '';
     const wind = t('tai_seatWind') + ' ' + windLabel(w) + flowers;
     return playMode === 'local' ? t('seatLabel', { n: viewingSeat + 1 }) + ' · ' + wind : wind;
   }
@@ -9212,16 +9323,69 @@ for (const [code, values] of Object.entries({
   function openingText(compact = false) {
     const o = state?.opening;
     if (state?.phase === 'opening' || !o || !Array.isArray(o.dice)) return '';
-    const roll = o.dice.map(n => '⚀⚁⚂⚃⚄⚅'[n - 1]).join('');
-    const first = seatDisplayName(o.firstSeat) + ' #' + o.firstStack;
-    if (compact) return roll + ' · ' + windLabel(C.seatWindOf(state, o.firstSeat)) + ' #' + o.firstStack;
     const total = o.dice.reduce((sum, n) => sum + n, 0);
+    const first = seatDisplayName(o.firstSeat) + ' #' + o.firstStack;
+    if (compact) {
+      const wind = windLabel(C.seatWindOf(state, o.firstSeat));
+      if (getActiveLang() === 'zh-TW') return total + '點 · ' + wind + '第' + o.firstStack + '墩';
+      if (getActiveLang() === 'zh-CN') return total + '点 · ' + wind + '第' + o.firstStack + '墩';
+      return o.dice.join('+') + ' · ' + wind + ' #' + o.firstStack;
+    }
     return t('pointDealer') + ' · ' + seatDisplayName(state.dealerSeat) + '\n' +
-      roll + '  ' + o.dice.join('+') + ' = ' + total + '\n' + t('wallBreak') + ' · ' + seatDisplayName(o.side) + ' − ' + o.skip +
+      o.dice.join('+') + ' = ' + total + '\n' + t('wallBreak') + ' · ' + seatDisplayName(o.side) + ' − ' + o.skip +
       '\n' + t('firstStack') + ' · ' + first + '\n' + windSummary();
   }
 
+  function renderWindGuide() {
+    const guide = $('windGuide');
+    guide.hidden = state.phase === 'opening';
+    if (guide.hidden) return;
+    const zh = getActiveLang().startsWith('zh');
+    const spectator = playMode === 'p2p' && p2pRole === 'spectator';
+    const side = state.opening?.side;
+    const rel = Number.isInteger(side) ? (side - viewingSeat + 4) % 4 : null;
+    const pos = t(spectator ? 'guidePositions' : 'guideSides').split('|')[rel];
+    const round = state.roundWind % 4;
+    const seat = spectator ? null : C.seatWindOf(state, viewingSeat);
+    const title = windHand(round, state.dealerSeat, true);
+    const wall = rel === null ? t('guideBreak') + (zh ? '未知' : ' —') : (zh ? pos : '') + t('guideBreak');
+    $('guideRound').textContent = title;
+    $('guideArrow').textContent = rel === null ? '' : '↓→↑←'[rel];
+    $('guideSide').textContent = wall;
+
+    const bonuses = $('guideBonuses');
+    const winds = [[round, t('guideRound'), 1]];
+    if (seat === round) {
+      winds[0] = [round, t('guideRound') + '＋' + t('guideSeat'), 2];
+    } else if (seat !== null) {
+      winds.push([seat, t('guideSeat'), 1]);
+    }
+    const key = JSON.stringify([getActiveLang(), winds]);
+    if (bonuses.dataset.key !== key) {
+      bonuses.dataset.key = key;
+      bonuses.replaceChildren();
+      for (const [wind, label, n] of winds) {
+        const group = document.createElement('span');
+        group.className = 'wind-bonus';
+        const tile = document.createElement('b');
+        tile.textContent = windLabel(wind);
+        const caption = document.createElement('span');
+        caption.textContent = label;
+        const value = document.createElement('strong');
+        value.dir = 'ltr';
+        value.textContent = '+' + n + (zh ? '台' : '');
+        group.append(tile, caption, value);
+        bonuses.append(group);
+      }
+    }
+    const breakInfo = zh || rel === null ? wall : wall + ' ' + pos;
+    const detail = winds.map(([w, label, n]) => label + ' ' + windLabel(w) + ' +' + n + (zh ? '台' : '')).join(' · ');
+    guide.title = title + ' · ' + breakInfo + '\n' + t('windSet') + ' · ' + detail;
+    guide.setAttribute('aria-label', guide.title);
+  }
+
   function renderOpening() {
+    renderWindGuide();
     const el = $('openingInfo');
     const text = openingText(true);
     el.hidden = !text;
@@ -9247,6 +9411,7 @@ for (const [code, values] of Object.entries({
       }
     });
     $('openingInfo').addEventListener('click', () => showPointDetails(state.rules));
+    $('windGuide').addEventListener('click', () => showPointDetails(state.rules));
     $('roomBegin').addEventListener('click', () => {
       if (!activeTransport?.isHost || !waitingForStart) return;
       waitingForStart = false;
@@ -9307,7 +9472,9 @@ for (const [code, values] of Object.entries({
   }
 
   function showPointDetails(rules) {
-    $('pointTerms').textContent = (openingText() ? openingText() + '\n\n' : '') + pointFields.map(key => {
+    const guide = $('windGuide');
+    const summary = guide.hidden ? '' : guide.title + '\n\n';
+    $('pointTerms').textContent = summary + (openingText() ? openingText() + '\n\n' : '') + pointFields.map(key => {
       const label = $('points-' + key).labels[0].querySelector('span').textContent;
       return label + ' ' + rules[key];
     }).join(' · ') + '\n' + t('pointExample') + ' · ' + pointExample(rules) + '\n\n' + pointGuide(rules);
