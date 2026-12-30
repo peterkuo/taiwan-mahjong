@@ -1164,3 +1164,23 @@ for (const [code, labels] of Object.entries({
   d.guideSides = labels[5] || '↓|→|↑|←';
   d.guidePositions = labels[6] || d.guideSides;
 }
+
+// Round result source labels.
+Object.assign(messages["en"], {"winDiscarder":"Discarded by","winFlowerSource":"Flower held by"});
+Object.assign(messages["zh-TW"], {"winDiscarder":"放槍","winFlowerSource":"花牌來源"});
+Object.assign(messages["zh-CN"], {"winDiscarder":"放铳","winFlowerSource":"花牌来源"});
+Object.assign(messages["ja"], {"winDiscarder":"放銃","winFlowerSource":"花牌の持ち主"});
+Object.assign(messages["ko"], {"winDiscarder":"방총","winFlowerSource":"꽃패 보유자"});
+Object.assign(messages["es"], {"winDiscarder":"Descartó","winFlowerSource":"Tenía la flor"});
+Object.assign(messages["pt"], {"winDiscarder":"Descartou","winFlowerSource":"Tinha a flor"});
+Object.assign(messages["fr"], {"winDiscarder":"Défausse","winFlowerSource":"Fleur détenue par"});
+Object.assign(messages["de"], {"winDiscarder":"Abwurf","winFlowerSource":"Blume bei"});
+Object.assign(messages["it"], {"winDiscarder":"Scarto di","winFlowerSource":"Fiore in mano a"});
+Object.assign(messages["ru"], {"winDiscarder":"Сброс","winFlowerSource":"Цветок у"});
+Object.assign(messages["tr"], {"winDiscarder":"Atan","winFlowerSource":"Çiçek sahibi"});
+Object.assign(messages["ar"], {"winDiscarder":"رمى البلاطة","winFlowerSource":"صاحب الزهرة"});
+Object.assign(messages["hi"], {"winDiscarder":"फेंकने वाला","winFlowerSource":"फूल की टाइल"});
+Object.assign(messages["bn"], {"winDiscarder":"যিনি ফেলেছেন","winFlowerSource":"ফুলের মালিক"});
+Object.assign(messages["id"], {"winDiscarder":"Pembuang","winFlowerSource":"Pemilik bunga"});
+Object.assign(messages["vi"], {"winDiscarder":"Đánh ra","winFlowerSource":"Người giữ hoa"});
+Object.assign(messages["th"], {"winDiscarder":"ผู้ทิ้งไพ่","winFlowerSource":"ผู้ถือไพ่ดอกไม้"});
