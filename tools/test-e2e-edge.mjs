@@ -178,6 +178,53 @@ async function loadDealerRecord(client) {
     assert.match(across[0], /圈風＋門風 北 \+2台/);
     assert.equal(across[1], '18點 · 北第1墩');
   }
+  // Import a live concealed kong, then check the same hand at final inspection.
+  const kongCheck = await client.eval(`(() => {
+    const core = window.TwmjCore, ai = window.TwmjAI;
+    const el = id=>document.getElementById(id);
+    const hand = core.createNewHand({ seed: 93, dealerSeat: 0 });
+    const p = hand.players[1];
+    const tile = 8;
+    p.hand.splice(0,3);
+    p.melds.push({kind:'ankan',tile,uids:[32,33,34,35],fromSeat:1});
+    hand.log.push({type:'ankan',seat:1,tileType:tile});
+    // Both an open kong and a promoted pong are stored as kind 'kong'.
+    hand.players[2].melds.push({kind:'kong',tile:7,uids:[28,29,30,31],fromSeat:0,calledUid:31});
+    hand.players[3].melds.push({kind:'kong',tile:6,uids:[24,25,26,27],fromSeat:1,calledUid:26});
+    hand.log.push({type:'kong',seat:2,tileType:7},{type:'kakan',seat:3,tileType:6});
+    const load = () => {
+      el('ioTextarea').value = core.exportRecordText(hand);
+      el('ioImportBtn').click();
+    };
+    load();
+    const backs = el('seat1Melds').querySelectorAll('svg.mj-back').length;
+    const exposed = el('seat1Melds').querySelectorAll('[data-meld-type],svg[aria-label]').length;
+    const liveLog = el('moveLog').textContent;
+    const open = el('seat2Melds').querySelectorAll('svg[aria-label="八萬"]').length;
+    const added = el('seat3Melds').querySelectorAll('svg[aria-label="七萬"]').length;
+    el('ioBtn').click();
+    const blocked = !el('ioTextarea').value && el('ioCopyBtn').disabled &&
+      el('ioDownloadBtn').disabled && !!el('ioStatus').textContent;
+    el('ioDialog').close();
+    const masked = ai.makePublicView(hand,0).players[1].melds[0].tile;
+    const owner = ai.makePublicView(hand,1).players[1].melds[0].tile;
+    hand.phase='ended';
+    hand.result={ type:'draw', winners:[], deltas:[0,0,0,0], dealerSeat:0,
+      nextDealerSeat:0,nextStreak:1,nextRoundWind:0,nextHandNumber:2 };
+    load();
+    const faces = el('showdownHands').querySelectorAll('.meld-group[data-meld-type="8"] svg[aria-label="九萬"]').length;
+    const review = el('moveLog').textContent;
+    el('ioBtn').click();
+    const restored = !!el('ioTextarea').value && !el('ioCopyBtn').disabled && !el('ioDownloadBtn').disabled;
+    el('ioDialog').close();
+    return {backs,exposed,masked,owner,faces,liveLog,review,open,added,blocked,restored};
+  })()`);
+  assert.deepEqual([kongCheck.backs,kongCheck.exposed,kongCheck.masked,kongCheck.owner,kongCheck.faces],
+    [4,0,-1,8,4],JSON.stringify(kongCheck));
+  assert.deepEqual([kongCheck.open,kongCheck.added,kongCheck.blocked,kongCheck.restored],
+    [4,4,true,true],JSON.stringify(kongCheck));
+  assert.doesNotMatch(kongCheck.liveLog,/9萬|9m/);
+  assert.match(kongCheck.review,/9萬|9m/);
   const dealer = await client.eval(`(() => {
     const core = window.TwmjCore;
     const hand = core.createNewHand({ seed: 251, dealerSeat: 0, initialDealerSeat: 0 });

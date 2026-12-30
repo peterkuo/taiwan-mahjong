@@ -2365,7 +2365,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v011';
+const RELEASE = 'v012';
 </script>
 <script>
 'use strict';
@@ -2545,6 +2545,7 @@ const messages = {
     "copy": "Copy",
     "downloadTxt": "Download .txt",
     "loadRecord": "Load Pasted Record",
+    "ioConcealedKong": "A kong is concealed. You can export the record after this hand ends.",
     "ioLoaded": "Record loaded.",
     "ioError": "Invalid record text.",
     "copyLink": "Copy Link",
@@ -2834,6 +2835,7 @@ const messages = {
     "copy": "複製",
     "downloadTxt": "下載 .txt",
     "loadRecord": "載入貼上牌譜",
+    "ioConcealedKong": "本手有暗槓，結束驗牌後才能匯出牌譜。",
     "ioLoaded": "已還原牌譜。",
     "ioError": "牌譜格式無效。",
     "copyLink": "複製連結",
@@ -2945,8 +2947,8 @@ const messages = {
     "paceNormal": "Normal (~1s)",
     "paceSlow": "Slow (~1.5s)",
     "paceFast": "Fast",
-    "actAnkan": "Concealed Kong",
-    "actKakan": "Added Kong",
+    "actAnkan": "暗槓",
+    "actKakan": "加槓",
     "actFlower": "補花"
   }
 };
@@ -2956,7 +2958,7 @@ const messages = {
   const en = messages.en;
   const overrides = {
     "zh-CN": {
-      name: "简体中文", actFlower: "补花", language: "语言", auto: "自动检测", help: "帮助", close: "关闭",
+      name: "简体中文", actAnkan: "暗杠", actKakan: "加杠", actFlower: "补花", language: "语言", auto: "自动检测", help: "帮助", close: "关闭",
       appTitle: "台湾 16 张麻将", modeSolo: "单人对电脑", modeLocal: "同机传玩", modeP2P: "在线对战",
       modeSpectate: "观战中", modePuzzle: "残局练习", share: "分享", discard: "打出", zimo: "自摸",
       hu: "胡", pong: "碰", kong: "杠", chi: "吃", pass: "过", migui: "报听", hint: "提示",
@@ -6590,7 +6592,7 @@ for (const [code, labels] of Object.entries({
         handCount: pl.hand.length,
         melds: pl.melds.map(m => ({
           kind: m.kind,
-          tile: m.tile,
+          tile: m.kind === 'ankan' && idx !== seat && state.phase !== 'ended' ? -1 : m.tile,
           uids: m.kind === 'ankan' ? [] : m.uids.slice(),
           fromSeat: m.fromSeat
         })),
@@ -6616,7 +6618,7 @@ for (const [code, labels] of Object.entries({
       for (const m of pl.melds) {
         if (m.kind === 'ankan') {
           // Only own ankan tileType is known! (For opponents, keep safe hidden count)
-          if (pl.seat === pubView.seat) vis[m.tile] += 4;
+          if (m.tile >= 0) vis[m.tile] += 4;
         } else {
           for (const u of m.uids) {
             const t = T.tileType(u);
@@ -7767,17 +7769,21 @@ for (const [code, labels] of Object.entries({
     const sizeCls = o.sizeClass || 'mj-tile-sm';
     const calledUid = m.calledUid !== undefined ? m.calledUid
       : (m.kind !== 'ankan' && m.kind !== 'chi' && m.fromSeat !== undefined && Array.isArray(m.uids) && m.uids.length ? m.uids[m.uids.length - 1] : null);
-    const tiles = m.kind === 'ankan'
-      ? [0, 1, 2, 3].map((idx) => '<span class="meld-tile ' + sizeCls + '">' + ((idx === 1 || idx === 2)
-          ? T.renderTileSvg(m.tile, { isType: true, showIndex: prefs.showIndex })
-          : T.renderTileSvg(0, { faceDown: true })) + '</span>')
+    // Table, callout and shared-screen play all keep concealed kongs face down until settlement.
+    const ankan = m.kind === 'ankan';
+    const hide = ankan && (state.phase !== 'ended' || !Number.isInteger(m.tile) || m.tile < 0);
+    const tiles = ankan
+      ? Array.from({ length: 4 }, () => '<span class="meld-tile ' + sizeCls + '">' + (hide
+          ? T.renderTileSvg(0, { faceDown: true })
+          : T.renderTileSvg(m.tile, { isType: true, showIndex: prefs.showIndex })) + '</span>')
       : m.uids.map(u => {
           const isCalled = calledUid !== null && u === calledUid;
           return '<span class="meld-tile ' + sizeCls + (isCalled ? ' called-tile' : '') + '">' +
             T.renderTileSvg(u, { showIndex: prefs.showIndex }) + '</span>';
         });
     const freshCls = o.isFresh ? ' meld-fresh' : '';
-    return '<div class="meld-group' + freshCls + '" data-meld-type="' + m.tile + '">' + tiles.join('') + '</div>';
+    const attr = hide ? '' : ' data-meld-type="' + m.tile + '"';
+    return '<div class="meld-group' + freshCls + '"' + attr + '>' + tiles.join('') + '</div>';
   }
 
   function hasLocalHumanClaimPending() {
@@ -8343,7 +8349,11 @@ for (const [code, labels] of Object.entries({
         if (ev.type === 'discard' || ev.type === 'migui') return '<li>' + who + shortTileLabel(T.tileType(ev.uid)) + (ev.type === 'migui' ? ' [' + t('migui') + ']' : '') + '</li>';
         if (ev.type === 'chi') return '<li>' + who + t('chi') + ' ' + shortTileLabel(ev.tileType) + '</li>';
         if (ev.type === 'pong') return '<li>' + who + t('pong') + ' ' + shortTileLabel(ev.tileType) + '</li>';
-        if (ev.type === 'kong' || ev.type === 'ankan' || ev.type === 'kakan') return '<li>' + who + t('kong') + (ev.tileType != null ? ' ' + shortTileLabel(ev.tileType) : '') + '</li>';
+        if (ev.type === 'ankan') {
+          const reveal = state.phase === 'ended' && Number.isInteger(ev.tileType) && ev.tileType >= 0;
+          return '<li>' + who + t('actAnkan') + (reveal ? ' ' + shortTileLabel(ev.tileType) : '') + '</li>';
+        }
+        if (ev.type === 'kong' || ev.type === 'kakan') return '<li>' + who + t('kong') + (ev.tileType != null ? ' ' + shortTileLabel(ev.tileType) : '') + '</li>';
         if (ev.flowerWin) return '<li>' + who + t('tai_' + ev.flowerWin) + ' · ' + t('taiTotal', { n: ev.tai }) + '</li>';
         if (ev.type === 'zimo') return '<li>' + who + t('zimo') + ' ' + t('taiTotal', { n: ev.tai }) + '</li>';
         if (ev.type === 'ron') return '<li>' + who + t('hu') + ' ' + t('taiTotal', { n: ev.tai }) + '</li>';
@@ -8588,6 +8598,12 @@ for (const [code, labels] of Object.entries({
         afterStateChange();
       }, delayMs);
     }
+  }
+
+  // Full records include every meld and the wall. Keep imports available during play.
+  function hasUnrevealedKong() {
+    return state && state.phase !== 'ended' &&
+      state.players.some(p => p.melds.some(m => m.kind === 'ankan'));
   }
 
   function renderAll() {
@@ -9761,11 +9777,14 @@ for (const [code, labels] of Object.entries({
     });
 
     $('ioBtn').addEventListener('click', () => {
-      $('ioTextarea').value = state && state.phase !== 'opening' ? C.exportRecordText(state) : '';
-      $('ioStatus').textContent = '';
+      const hidden = Boolean(hasUnrevealedKong());
+      $('ioTextarea').value = !hidden && state && state.phase !== 'opening' ? C.exportRecordText(state) : '';
+      $('ioStatus').textContent = hidden ? t('ioConcealedKong') : '';
+      $('ioCopyBtn').disabled = $('ioDownloadBtn').disabled = hidden;
       $('ioDialog').showModal();
     });
     $('ioCopyBtn').addEventListener('click', async () => {
+      if (hasUnrevealedKong()) return showToast(t('ioConcealedKong'));
       try {
         await copyWithFallback($('ioTextarea').value);
         showToast(t('copied'));
@@ -9774,6 +9793,7 @@ for (const [code, labels] of Object.entries({
       }
     });
     $('ioDownloadBtn').addEventListener('click', () => {
+      if (hasUnrevealedKong()) return showToast(t('ioConcealedKong'));
       const blob = new Blob([$('ioTextarea').value], { type: 'text/plain;charset=utf-8' });
       const a = document.createElement('a');
       a.setAttribute('href', URL.createObjectURL(blob));
@@ -9809,6 +9829,7 @@ for (const [code, labels] of Object.entries({
       }
     });
     $('shareCopyRecordBtn').addEventListener('click', async () => {
+      if (hasUnrevealedKong()) return showToast(t('ioConcealedKong'));
       try {
         await copyWithFallback(C.exportRecordText(state));
         showToast(t('copied'));

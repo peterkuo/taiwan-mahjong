@@ -530,17 +530,21 @@
     const sizeCls = o.sizeClass || 'mj-tile-sm';
     const calledUid = m.calledUid !== undefined ? m.calledUid
       : (m.kind !== 'ankan' && m.kind !== 'chi' && m.fromSeat !== undefined && Array.isArray(m.uids) && m.uids.length ? m.uids[m.uids.length - 1] : null);
-    const tiles = m.kind === 'ankan'
-      ? [0, 1, 2, 3].map((idx) => '<span class="meld-tile ' + sizeCls + '">' + ((idx === 1 || idx === 2)
-          ? T.renderTileSvg(m.tile, { isType: true, showIndex: prefs.showIndex })
-          : T.renderTileSvg(0, { faceDown: true })) + '</span>')
+    // Table, callout and shared-screen play all keep concealed kongs face down until settlement.
+    const ankan = m.kind === 'ankan';
+    const hide = ankan && (state.phase !== 'ended' || !Number.isInteger(m.tile) || m.tile < 0);
+    const tiles = ankan
+      ? Array.from({ length: 4 }, () => '<span class="meld-tile ' + sizeCls + '">' + (hide
+          ? T.renderTileSvg(0, { faceDown: true })
+          : T.renderTileSvg(m.tile, { isType: true, showIndex: prefs.showIndex })) + '</span>')
       : m.uids.map(u => {
           const isCalled = calledUid !== null && u === calledUid;
           return '<span class="meld-tile ' + sizeCls + (isCalled ? ' called-tile' : '') + '">' +
             T.renderTileSvg(u, { showIndex: prefs.showIndex }) + '</span>';
         });
     const freshCls = o.isFresh ? ' meld-fresh' : '';
-    return '<div class="meld-group' + freshCls + '" data-meld-type="' + m.tile + '">' + tiles.join('') + '</div>';
+    const attr = hide ? '' : ' data-meld-type="' + m.tile + '"';
+    return '<div class="meld-group' + freshCls + '"' + attr + '>' + tiles.join('') + '</div>';
   }
 
   function hasLocalHumanClaimPending() {
@@ -1106,7 +1110,11 @@
         if (ev.type === 'discard' || ev.type === 'migui') return '<li>' + who + shortTileLabel(T.tileType(ev.uid)) + (ev.type === 'migui' ? ' [' + t('migui') + ']' : '') + '</li>';
         if (ev.type === 'chi') return '<li>' + who + t('chi') + ' ' + shortTileLabel(ev.tileType) + '</li>';
         if (ev.type === 'pong') return '<li>' + who + t('pong') + ' ' + shortTileLabel(ev.tileType) + '</li>';
-        if (ev.type === 'kong' || ev.type === 'ankan' || ev.type === 'kakan') return '<li>' + who + t('kong') + (ev.tileType != null ? ' ' + shortTileLabel(ev.tileType) : '') + '</li>';
+        if (ev.type === 'ankan') {
+          const reveal = state.phase === 'ended' && Number.isInteger(ev.tileType) && ev.tileType >= 0;
+          return '<li>' + who + t('actAnkan') + (reveal ? ' ' + shortTileLabel(ev.tileType) : '') + '</li>';
+        }
+        if (ev.type === 'kong' || ev.type === 'kakan') return '<li>' + who + t('kong') + (ev.tileType != null ? ' ' + shortTileLabel(ev.tileType) : '') + '</li>';
         if (ev.flowerWin) return '<li>' + who + t('tai_' + ev.flowerWin) + ' · ' + t('taiTotal', { n: ev.tai }) + '</li>';
         if (ev.type === 'zimo') return '<li>' + who + t('zimo') + ' ' + t('taiTotal', { n: ev.tai }) + '</li>';
         if (ev.type === 'ron') return '<li>' + who + t('hu') + ' ' + t('taiTotal', { n: ev.tai }) + '</li>';
@@ -1351,6 +1359,12 @@
         afterStateChange();
       }, delayMs);
     }
+  }
+
+  // Full records include every meld and the wall. Keep imports available during play.
+  function hasUnrevealedKong() {
+    return state && state.phase !== 'ended' &&
+      state.players.some(p => p.melds.some(m => m.kind === 'ankan'));
   }
 
   function renderAll() {
@@ -2524,11 +2538,14 @@
     });
 
     $('ioBtn').addEventListener('click', () => {
-      $('ioTextarea').value = state && state.phase !== 'opening' ? C.exportRecordText(state) : '';
-      $('ioStatus').textContent = '';
+      const hidden = Boolean(hasUnrevealedKong());
+      $('ioTextarea').value = !hidden && state && state.phase !== 'opening' ? C.exportRecordText(state) : '';
+      $('ioStatus').textContent = hidden ? t('ioConcealedKong') : '';
+      $('ioCopyBtn').disabled = $('ioDownloadBtn').disabled = hidden;
       $('ioDialog').showModal();
     });
     $('ioCopyBtn').addEventListener('click', async () => {
+      if (hasUnrevealedKong()) return showToast(t('ioConcealedKong'));
       try {
         await copyWithFallback($('ioTextarea').value);
         showToast(t('copied'));
@@ -2537,6 +2554,7 @@
       }
     });
     $('ioDownloadBtn').addEventListener('click', () => {
+      if (hasUnrevealedKong()) return showToast(t('ioConcealedKong'));
       const blob = new Blob([$('ioTextarea').value], { type: 'text/plain;charset=utf-8' });
       const a = document.createElement('a');
       a.setAttribute('href', URL.createObjectURL(blob));
@@ -2572,6 +2590,7 @@
       }
     });
     $('shareCopyRecordBtn').addEventListener('click', async () => {
+      if (hasUnrevealedKong()) return showToast(t('ioConcealedKong'));
       try {
         await copyWithFallback(C.exportRecordText(state));
         showToast(t('copied'));

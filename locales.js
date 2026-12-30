@@ -175,6 +175,7 @@ const messages = {
     "copy": "Copy",
     "downloadTxt": "Download .txt",
     "loadRecord": "Load Pasted Record",
+    "ioConcealedKong": "A kong is concealed. You can export the record after this hand ends.",
     "ioLoaded": "Record loaded.",
     "ioError": "Invalid record text.",
     "copyLink": "Copy Link",
@@ -464,6 +465,7 @@ const messages = {
     "copy": "複製",
     "downloadTxt": "下載 .txt",
     "loadRecord": "載入貼上牌譜",
+    "ioConcealedKong": "本手有暗槓，結束驗牌後才能匯出牌譜。",
     "ioLoaded": "已還原牌譜。",
     "ioError": "牌譜格式無效。",
     "copyLink": "複製連結",
@@ -575,8 +577,8 @@ const messages = {
     "paceNormal": "Normal (~1s)",
     "paceSlow": "Slow (~1.5s)",
     "paceFast": "Fast",
-    "actAnkan": "Concealed Kong",
-    "actKakan": "Added Kong",
+    "actAnkan": "暗槓",
+    "actKakan": "加槓",
     "actFlower": "補花"
   }
 };
@@ -586,7 +588,7 @@ const messages = {
   const en = messages.en;
   const overrides = {
     "zh-CN": {
-      name: "简体中文", actFlower: "补花", language: "语言", auto: "自动检测", help: "帮助", close: "关闭",
+      name: "简体中文", actAnkan: "暗杠", actKakan: "加杠", actFlower: "补花", language: "语言", auto: "自动检测", help: "帮助", close: "关闭",
       appTitle: "台湾 16 张麻将", modeSolo: "单人对电脑", modeLocal: "同机传玩", modeP2P: "在线对战",
       modeSpectate: "观战中", modePuzzle: "残局练习", share: "分享", discard: "打出", zimo: "自摸",
       hu: "胡", pong: "碰", kong: "杠", chi: "吃", pass: "过", migui: "报听", hint: "提示",

@@ -32,3 +32,5 @@
 - 2026-12-30｜台灣十六張 v011 正花依使用者定案採[神來也對照](https://www.godgame.com.tw/bigad/event_mj_teach/teach02.html)。東春梅、南夏蘭、西秋菊、北冬竹。舊譜仍以 UID 142 表示竹、143 表示菊。菊為 F3、竹為 F4。計台與牌面共用 rankOfType，提示用 flowerTypesForWind，不能再由 38 加風位推算。門風方向和其他玩法均維持原設定。
 
 - 2026-12-30｜牌桌的局況要讓玩家直接讀到風局、哪一方開門、哪些風牌刻槓可加台。開門箭頭以 opening.side 相對 viewingSeat 計算，起牌位置另用 firstSeat、firstStack。圈風與門風相同時同一刻或槓加兩台。風局用 initialDealerSeat 與 dealerSeat 算，連莊不進位。
+
+- 2026-12-30｜以 phase === ended 決定暗槓是否亮牌。局中避免從 SVG 標籤、data-meld-type、紀錄、匯出與 AI 公開視圖提前得知他家牌種。核心保留真實牌供結算。測例用九萬暗槓、八萬明槓及七萬加槓，核對流局前後的牌面和匯出。 回歸測試見 tools/test-e2e-edge.mjs。

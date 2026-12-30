@@ -44,7 +44,7 @@
         handCount: pl.hand.length,
         melds: pl.melds.map(m => ({
           kind: m.kind,
-          tile: m.tile,
+          tile: m.kind === 'ankan' && idx !== seat && state.phase !== 'ended' ? -1 : m.tile,
           uids: m.kind === 'ankan' ? [] : m.uids.slice(),
           fromSeat: m.fromSeat
         })),
@@ -70,7 +70,7 @@
       for (const m of pl.melds) {
         if (m.kind === 'ankan') {
           // Only own ankan tileType is known! (For opponents, keep safe hidden count)
-          if (pl.seat === pubView.seat) vis[m.tile] += 4;
+          if (m.tile >= 0) vis[m.tile] += 4;
         } else {
           for (const u of m.uids) {
             const t = T.tileType(u);
